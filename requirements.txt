@@ -7,3 +7,10 @@ matplotlib
 seaborn
 ucimlrepo
 altair
+xgboost
+lightgbm
+fastapi
+uvicorn
+pydantic
+pillow
+python-pptx

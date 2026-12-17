@@ -1,0 +1,4 @@
+﻿Error_Category,Midterm_Count,Final_Count,Fixed_Cases,Net_Reduction,Reduction_Rate_Pct
+False Positive (正常誤判為釣魚),73,18,64,55,75.34
+False Negative (釣魚漏判為正常),96,30,72,66,68.75
+Total Errors (總錯誤數),169,48,136,121,71.6
