@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Phishing Shield - 智慧型釣魚網站即時防護",
+  "short_name": "Phishing Shield",
+  "version": "2.0.0",
+  "description": "結合 Hybrid Stacking Fusion 機器學習模型、防偽白名單與即時 HTML DOM 分析之輕量級釣魚網站即時攔截外掛（國立暨南國際大學資管系專題）。",
+  "permissions": [
+    "tabs",
+    "storage",
+    "webNavigation",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1:8765/*",
+    "http://localhost:8765/*",
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Phishing Shield 即時釣魚網站防護",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["blocked.html", "blocked.css", "blocked.js", "icons/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

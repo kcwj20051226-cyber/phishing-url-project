@@ -1,4 +1,12 @@
-Model,Accuracy,Precision,Recall,F1-score
-Decision Tree,0.8693,0.8826,0.852,0.867
-Random Forest,0.888,0.8975,0.876,0.8866
-Logistic Regression,0.7633,0.8447,0.6453,0.7317
+﻿Model,Stage,Accuracy,Precision,Recall,F1-score,ROC-AUC,FPR,FNR,FP,FN,TN,TP
+Logistic Regression,Final (56f),0.9067,0.926,0.884,0.9045,0.9681,0.0707,0.116,53,87,697,663
+Decision Tree,Final (56f),0.902,0.9025,0.9013,0.9019,0.9086,0.0973,0.0987,73,74,677,676
+Random Forest,Final (56f),0.942,0.9486,0.9347,0.9416,0.9801,0.0507,0.0653,38,49,712,701
+Extra Trees,Final (56f),0.9467,0.9503,0.9427,0.9465,0.9824,0.0493,0.0573,37,43,713,707
+HistGradientBoosting,Final (56f),0.9487,0.9493,0.948,0.9486,0.9847,0.0507,0.052,38,39,712,711
+XGBoost,Final (56f),0.942,0.945,0.9387,0.9418,0.9839,0.0547,0.0613,41,46,709,704
+LightGBM,Final (56f),0.9433,0.9463,0.94,0.9431,0.9832,0.0533,0.06,40,45,710,705
+Char N-gram TF-IDF,Text Model,0.9573,0.9586,0.956,0.9573,0.9931,0.0413,0.044,31,33,719,717
+Soft Voting Ensemble,Ensemble,0.942,0.9438,0.94,0.9419,0.9829,0.056,0.06,42,45,708,705
+Stacking Ensemble (Tabular),Ensemble,0.9467,0.9491,0.944,0.9465,0.9836,0.0507,0.056,38,42,712,708
+Hybrid Stacking Fusion + Whitelist,Final Fusion,0.968,0.9756,0.96,0.9677,0.995,0.024,0.04,18,30,732,720

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Phishing Shield</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup-root">
+    <header class="top-bar">
+      <div class="brand">
+        <span class="logo">🛡️</span>
+        <div>
+          <div class="title">Phishing Shield</div>
+          <div class="sub" id="backendStatus">連線檢查中...</div>
+        </div>
+      </div>
+      <label class="switch" title="即時攔截保護開關">
+        <input type="checkbox" id="toggleProtection" checked />
+        <span class="slider"></span>
+      </label>
+    </header>
+
+    <section class="status-card" id="currentCard">
+      <div class="card-header">
+        <span class="badge safe" id="verdictBadge">安全</span>
+        <span class="score-text" id="riskScoreText">0.0% 風險</span>
+      </div>
+      <div class="current-url" id="currentUrl">讀取目前分頁中...</div>
+      <ul class="mini-reasons" id="currentReasons"></ul>
+      <div class="card-actions">
+        <button id="btnAddCurrentWl" class="btn-mini">✅ 加入目前網域至白名單</button>
+      </div>
+    </section>
+
+    <section class="stats-row">
+      <div class="stat-box">
+        <div class="stat-num" id="statScanned">0</div>
+        <div class="stat-lbl">已掃描</div>
+      </div>
+      <div class="stat-box danger">
+        <div class="stat-num" id="statBlocked">0</div>
+        <div class="stat-lbl">已攔截</div>
+      </div>
+      <div class="stat-box warn">
+        <div class="stat-num" id="statWarned">0</div>
+        <div class="stat-lbl">可疑警告</div>
+      </div>
+    </section>
+
+    <section class="test-section">
+      <div class="section-title">🧪 即時網址快篩 / 攔截展示</div>
+      <div class="input-row">
+        <input
+          type="text"
+          id="manualUrlInput"
+          placeholder="輸入網址測試（例：http://paypal-login.tk/verify）"
+        />
+        <button id="btnManualTest" class="btn-run">檢測</button>
+      </div>
+      <div class="demo-row">
+        <button id="btnDemoIntercept" class="btn-demo">🚨 一鍵展示即時攔截畫面</button>
+      </div>
+      <div id="manualResult" class="manual-result" style="display:none;"></div>
+    </section>
+
+    <section class="logs-section">
+      <div class="section-title">📜 最近偵測紀錄</div>
+      <div class="log-list" id="logList">
+        <div class="empty-msg">尚無偵測紀錄</div>
+      </div>
+    </section>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>

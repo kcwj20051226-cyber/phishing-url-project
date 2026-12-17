@@ -1,6 +1,21 @@
-﻿URL,True Label,Predicted,Error Type,Possible Reason
-digilander.libero.it/facebookit/,Phishing,Legitimate,False Negative (釣魚誤判為正常),"URL contains suspicious keywords (e.g., login/secure) but is a legitimate service."
-discountleddisplays.com/site/,Legitimate,Phishing,False Positive (正常誤判為釣魚),Phishing URL is short and lacks obvious dot/special character patterns.
-www.tscluna.sk/online/telenor.htm,Phishing,Legitimate,False Negative (釣魚誤判為正常),Complex subdomain structure misleads the feature extraction.
-classes.uleth.ca/200303/mgt3862a/,Legitimate,Phishing,False Positive (正常誤判為釣魚),"Legitimate URL has excessive path length, mimicking phishing behavior."
-intranet.mytvonline.co.uk/inform.htm,Phishing,Legitimate,False Negative (釣魚誤判為正常),Uncommon TLD or encoded characters triggered false alarm.
+﻿URL,True Label,Predicted,Risk Score (%),Error Type,Diagnosed Reason
+www.redcross.org/images/MEDIA_CustomProductCatalog/m4240206_PrepYourBusfortheUnthinkable.pdf,Legitimate,Phishing,98.83,False Positive (正常誤判為釣魚),正常網站具有較深層目錄或長查詢參數，外觀接近複雜釣魚連結。
+www.scottmetals.com.au/recycling.php,Legitimate,Phishing,89.9,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+www.fibi.co.il/fibi/serve/templates/index_english.asp,Legitimate,Phishing,67.62,False Positive (正常誤判為釣魚),正常網站具有較深層目錄或長查詢參數，外觀接近複雜釣魚連結。
+ccgi.kalligraphic.plus.com/wb/pages/,Legitimate,Phishing,65.6,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+www2.salzburg.info/congress.php,Legitimate,Phishing,98.93,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+www.yurkevich.ru/8r-e.php,Legitimate,Phishing,99.23,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+maschue.org/sean,Legitimate,Phishing,73.14,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+www.euroitx.com/content/focus_2004.php,Legitimate,Phishing,88.51,False Positive (正常誤判為釣魚),正常網址含有編號或雜湊參數，造成資訊熵偏高而誤報。
+'coast.contracosta.edu/progsdepts/Shared\%20Documents/PROGRAMS\%20OF\%20STUDY.aspx?123=49#',Legitimate,Phishing,69.38,False Positive (正常誤判為釣魚),正常網站具有較深層目錄或長查詢參數，外觀接近複雜釣魚連結。
+pshawmusic.com/thepaperbacks/frame.php,Legitimate,Phishing,83.93,False Positive (正常誤判為釣魚),罕見網域字元組合或短路徑結構落入決策邊界附近。
+www.tscluna.sk/online/telenor.htm,Phishing,Legitimate,52.84,False Negative (釣魚漏判為正常),高度偽裝之釣魚連結，缺乏典型字面異常，建議結合 HTML DOM 雙模態融合防禦。
+www.showpremios.com/Cadastra/,Phishing,Legitimate,4.63,False Negative (釣魚漏判為正常),釣魚網址極短且不含敏感關鍵字或特殊符號，純靜態 URL 特徵訊號有限。
+www.netofficials.com/language/services.php,Phishing,Legitimate,61.46,False Negative (釣魚漏判為正常),遭駭客入侵之正常網站（Compromised Site），網域外觀與正常站點無異，需搭配 HTML 動態分析補強。
+www.mpiturbo.com/form/use/fr1/form1.html,Phishing,Legitimate,62.42,False Negative (釣魚漏判為正常),遭駭客入侵之正常網站（Compromised Site），網域外觀與正常站點無異，需搭配 HTML 動態分析補強。
+www.capsoftnm.com/main/scap/,Phishing,Legitimate,8.85,False Negative (釣魚漏判為正常),釣魚網址極短且不含敏感關鍵字或特殊符號，純靜態 URL 特徵訊號有限。
+timgad.yoo7.com/html-h3.htm,Phishing,Legitimate,55.59,False Negative (釣魚漏判為正常),釣魚網址極短且不含敏感關鍵字或特殊符號，純靜態 URL 特徵訊號有限。
+pobed.co.uk/picha/,Phishing,Legitimate,3.3,False Negative (釣魚漏判為正常),釣魚網址極短且不含敏感關鍵字或特殊符號，純靜態 URL 特徵訊號有限。
+www.bohemian-creations.com/css/smart/smart/details.htm,Phishing,Legitimate,55.84,False Negative (釣魚漏判為正常),高度偽裝之釣魚連結，缺乏典型字面異常，建議結合 HTML DOM 雙模態融合防禦。
+www.blitzems.com/house/remax/index.htm,Phishing,Legitimate,16.51,False Negative (釣魚漏判為正常),遭駭客入侵之正常網站（Compromised Site），網域外觀與正常站點無異，需搭配 HTML 動態分析補強。
+www.corteshotels.com/19/pay.htm,Phishing,Legitimate,1.6,False Negative (釣魚漏判為正常),釣魚網址極短且不含敏感關鍵字或特殊符號，純靜態 URL 特徵訊號有限。

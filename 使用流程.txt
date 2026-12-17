@@ -1,4 +1,24 @@
-1.   git clone https://github.com/kcwj20051226-cyber/phishing-url-project.git
-2.   cd phishing-url-project
-3.   pip install pandas numpy scikit-learn joblib streamlit matplotlib seaborn
-4.   python -m streamlit run app/streamlit_app.py
+=== 智慧型釣魚網站偵測系統 (期末完整版 v2.0) 快速使用流程 ===
+
+【一、若首次在新電腦安裝環境】
+1. git clone https://github.com/kcwj20051226-cyber/phishing-url-project.git
+2. cd phishing-url-project
+3. pip install -r requirements.txt
+   (若使用桌面已建置好的 Phishing 資料夾，可直接使用內建 .venv 虛擬環境，免重新安裝！)
+
+【二、啟動 Streamlit 網頁展示介面】
+.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
+
+【三、啟動瀏覽器外掛本地 ML 推論引擎 (Port 8765)】
+.venv\Scripts\python.exe -m uvicorn api.server:app --host 127.0.0.1 --port 8765
+
+【四、安裝並展示 Chrome / Edge 即時攔截外掛】
+1. 開啟瀏覽器前往 chrome://extensions/（或 edge://extensions/）
+2. 開啟右上角「開發人員模式」
+3. 點擊「載入未封裝項目」，選取本資料夾內的 extension 資料夾
+4. 用瀏覽器開啟 extension\demo_interception_lab.html，點擊模擬釣魚連結即可展示即時攔截！
+
+【五、若需重新訓練模型與更新報表圖表】
+.venv\Scripts\python.exe src/train_models.py
+.venv\Scripts\python.exe src/error_analysis.py
+.venv\Scripts\python.exe src/generate_figures.py

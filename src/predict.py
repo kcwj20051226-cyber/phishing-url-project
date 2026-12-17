@@ -1,44 +1,296 @@
+"""
+統一釣魚網站推論與多層次風險融合引擎 (Unified Inference & Multi-Layer Risk Fusion Engine)
+
+多層防禦融合流程：
+  Layer 1: Anti-Spoofing Whitelist Guard（防偽白名單守門員）
+  Layer 2: Hybrid Stacking Fusion（XGBoost + LightGBM + Random Forest + Extra Trees + Char N-gram TF-IDF）
+           結合驗證集最佳化決策閾值，輸出精準 URL 風險分數與各基學習器投票明細
+  Layer 3: URL + HTML 雙模態風險融合（當具備 HTML 內容或即時 DOM 特徵時啟用）
+"""
+
+from __future__ import annotations
+
 import os
+import sys
+import time
+from pathlib import Path
+
 import joblib
+import numpy as np
 import pandas as pd
-from src.features import extract_features  # 假設你們特徵萃取函數叫這個名字
 
-def load_best_model(model_path="models/random_forest.pkl"):
-    """載入訓練好的模型"""
-    if not os.path.exists(model_path):
-        # 如果找不到 random_forest 就退回決策樹
-        model_path = "models/decision_tree.pkl"
-    return joblib.load(model_path)
+BASE_DIR = Path(__file__).resolve().parent.parent
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
-def predict_single_url(url, model_path="models/random_forest.pkl"):
+from src.features import explain_url_features, extract_features
+from src.whitelist import check_whitelist
+
+_MODEL_CACHE: dict[str, object] = {}
+
+DEFAULT_HYBRID_PATH = BASE_DIR / "models" / "hybrid_fusion_model.joblib"
+DEFAULT_HTML_MODEL_PATH = BASE_DIR / "models" / "html_rf_v4_2_six_features.joblib"
+
+
+def load_cached_model(model_path: str | Path):
+    """載入並快取模型物件"""
+    path_str = str(Path(model_path).resolve())
+    if path_str not in _MODEL_CACHE:
+        if not os.path.exists(path_str):
+            return None
+        _MODEL_CACHE[path_str] = joblib.load(path_str)
+    return _MODEL_CACHE[path_str]
+
+
+def load_best_model(model_path: str | Path | None = None):
+    """載入預設最佳模型（優先 Hybrid Stacking Fusion，其次 Random Forest）"""
+    if model_path is not None and os.path.exists(model_path):
+        return load_cached_model(model_path)
+    if DEFAULT_HYBRID_PATH.exists():
+        return load_cached_model(DEFAULT_HYBRID_PATH)
+    for fallback in ("models/stacking_ensemble.pkl", "models/random_forest.pkl", "models/decision_tree.pkl"):
+        p = BASE_DIR / fallback
+        if p.exists():
+            return load_cached_model(p)
+    raise FileNotFoundError("找不到任何已訓練之模型檔案，請先執行 src/train_models.py。")
+
+
+def _predict_with_hybrid_artifact(url: str, features_dict: dict, artifact: dict) -> tuple[float, dict[str, float]]:
+    """使用 Hybrid Stacking Fusion 封裝模型進行預測，回傳融合機率與各基模型分數"""
+    feature_names = artifact["feature_names"]
+    input_df = pd.DataFrame([[features_dict[f] for f in feature_names]], columns=feature_names)
+    canonical_url = url.split("://", 1)[1] if "://" in url else url
+
+    base_scores: dict[str, float] = {}
+    meta_vector = []
+
+    for name in artifact["base_order"]:
+        if name == "Char_TFIDF":
+            prob = float(artifact["tfidf_pipeline"].predict_proba([canonical_url])[0, 1])
+            base_scores["Char N-gram TF-IDF"] = round(prob * 100, 2)
+            meta_vector.append(prob)
+        else:
+            model = artifact["base_tabular_models"][name]
+            prob = float(model.predict_proba(input_df)[0, 1])
+            base_scores[name] = round(prob * 100, 2)
+            meta_vector.append(prob)
+
+    meta_prob = float(artifact["meta_learner"].predict_proba(np.array([meta_vector]))[0, 1])
+    return meta_prob, base_scores
+
+
+def predict_single_url(
+    url: str,
+    model_path: str | Path | None = None,
+    use_whitelist: bool = True,
+) -> dict:
     """
-    輸入單一網址，回傳預測結果、機率與萃取出的特徵
+    對單一網址進行完整多層偵測，回傳結構化結果：
+      - prediction_label: 0 (正常) / 1 (釣魚)
+      - verdict: "safe" | "suspicious" | "phishing"
+      - verdict_zh: 中文風險等級
+      - phishing_probability: 0.0 ~ 1.0
+      - risk_score: 0.0 ~ 100.0
+      - prediction_proba: 該判定類別的信心度（向下相容舊介面）
+      - threshold: 使用之決策閾值
+      - whitelisted: bool
+      - whitelist_info: dict
+      - model_breakdown: 各基模型釣魚分數 (%)
+      - reasons: list[str]
+      - features_dict: dict
+      - latency_ms: float
     """
-    # 1. 載入模型
+    t0 = time.perf_counter()
+    clean_url = str(url).strip()
+
+    wl_info = check_whitelist(clean_url)
+    features_dict = extract_features(clean_url)
+    reasons = explain_url_features(clean_url, features_dict, wl_info)
+
     model = load_best_model(model_path)
-    
-    # 2. 萃取特徵 (將單一 URL 轉成 DataFrame 格式)
-    # 註：請確保 features.py 裡有對應的單一 URL 萃取函數，或用你們原本寫的方式
-    features_dict = extract_features(url) # 這裡視你們的 features.py 實作調整
-    
-    # 轉換成模型看得懂的 DataFrame 格式
-    input_df = pd.DataFrame([features_dict])
-    
-    # 3. 進行預測與機率計算
-    pred_label = model.predict(input_df)[0]
-    pred_proba = model.predict_proba(input_df)[0] # [正常機率, 釣魚機率]
-    
-    # 4. 回傳標準格式
+    base_scores: dict[str, float] = {}
+    threshold = 0.50
+    suspicious_th = 0.35
+    model_name = "Unknown"
+
+    if isinstance(model, dict) and "meta_learner" in model:
+        model_name = model.get("model_name", "Hybrid Stacking Fusion")
+        threshold = float(model.get("optimal_threshold", 0.50))
+        suspicious_th = float(model.get("suspicious_threshold", max(0.30, threshold - 0.18)))
+        raw_phishing_prob, base_scores = _predict_with_hybrid_artifact(clean_url, features_dict, model)
+    else:
+        model_name = type(model).__name__
+        input_df = pd.DataFrame([features_dict])
+        if hasattr(model, "feature_names_in_"):
+            cols = list(model.feature_names_in_)
+            input_df = input_df.reindex(columns=cols, fill_value=0)
+        if hasattr(model, "predict_proba"):
+            probs = model.predict_proba(input_df)[0]
+            classes = list(model.classes_)
+            phishing_idx = classes.index(1) if 1 in classes else 1
+            raw_phishing_prob = float(probs[phishing_idx])
+        else:
+            raw_phishing_prob = float(model.predict(input_df)[0])
+        base_scores[model_name] = round(raw_phishing_prob * 100, 2)
+
+    # Layer 1: 防偽白名單守門員
+    final_prob = raw_phishing_prob
+    whitelisted_override = False
+    if use_whitelist and wl_info["whitelisted"]:
+        final_prob = min(raw_phishing_prob, 0.01)
+        whitelisted_override = True
+
+    # 判定最終類別與三段式風險分級
+    if whitelisted_override:
+        pred_label = 0
+        verdict = "safe"
+        verdict_zh = "安全網站（白名單認證）"
+    elif final_prob >= threshold:
+        pred_label = 1
+        verdict = "phishing"
+        verdict_zh = "高風險釣魚網站"
+    elif final_prob >= suspicious_th:
+        pred_label = 0
+        verdict = "suspicious"
+        verdict_zh = "可疑網站（建議提高警覺）"
+    else:
+        pred_label = 0
+        verdict = "safe"
+        verdict_zh = "正常安全網站"
+
+    confidence = final_prob if pred_label == 1 else (1.0 - final_prob)
+    latency_ms = round((time.perf_counter() - t0) * 1000, 2)
+
     return {
-        "prediction_label": int(pred_label), # 0: 正常, 1: 釣魚
-        "prediction_proba": float(pred_proba[pred_label]), # 該分類的信心分數
-        "features_dict": features_dict
+        "url": clean_url,
+        "model_name": model_name,
+        "prediction_label": int(pred_label),
+        "verdict": verdict,
+        "verdict_zh": verdict_zh,
+        "phishing_probability": round(float(final_prob), 4),
+        "raw_phishing_probability": round(float(raw_phishing_prob), 4),
+        "risk_score": round(float(final_prob * 100), 2),
+        "prediction_proba": round(float(confidence), 4),
+        "threshold": round(threshold, 4),
+        "whitelisted": bool(wl_info["whitelisted"]),
+        "whitelist_info": wl_info,
+        "model_breakdown": base_scores,
+        "reasons": reasons,
+        "features_dict": features_dict,
+        "latency_ms": latency_ms,
     }
 
+
+def predict_hybrid_url_and_html(
+    url: str,
+    html_features: dict | None = None,
+    html_extra: dict | None = None,
+    use_whitelist: bool = True,
+) -> dict:
+    """
+    Layer 3：URL + HTML 雙模態綜合風險融合。
+    - 當僅提供 URL 時，直接回傳 URL Hybrid Stacking Fusion 結果。
+    - 當同時提供 HTML 特徵（來自 Streamlit 或 Chrome 外掛 content.js 即時 DOM 擷取）時：
+      融合：
+        1. URL Stacking Fusion 風險分數 (權重 65%)
+        2. HTML Random Forest 六特徵模型風險分數 (權重 35%)
+        3. HTML 高危靜態規則加權（跨網域密碼表單 +25、隱藏 iframe +12、Meta Refresh +10、跨網域表單 +8）
+    """
+    url_res = predict_single_url(url, use_whitelist=use_whitelist)
+    reasons = list(url_res["reasons"])
+
+    if not html_features and not html_extra:
+        url_res["html_score"] = None
+        url_res["html_rule_penalty"] = 0.0
+        url_res["fusion_mode"] = "url_only"
+        return url_res
+
+    html_score = None
+    if html_features and DEFAULT_HTML_MODEL_PATH.exists():
+        try:
+            artifact = load_cached_model(DEFAULT_HTML_MODEL_PATH)
+            if isinstance(artifact, dict) and "model" in artifact and "features" in artifact:
+                req_feats = artifact["features"]
+                if all(k in html_features for k in req_feats):
+                    h_df = pd.DataFrame([[html_features[k] for k in req_feats]], columns=req_feats)
+                    h_model = artifact["model"]
+                    if hasattr(h_model, "feature_names_in_"):
+                        h_df = h_df.reindex(columns=list(h_model.feature_names_in_), fill_value=0)
+                    h_probs = h_model.predict_proba(h_df)[0]
+                    p_idx = list(h_model.classes_).index(1)
+                    html_score = round(float(h_probs[p_idx] * 100), 2)
+        except Exception:
+            html_score = None
+
+    # HTML 靜態高危訊號規則加分
+    rule_penalty = 0.0
+    extra = html_extra or {}
+    if extra.get("CrossDomainPasswordForms", 0) > 0:
+        rule_penalty += 25.0
+        reasons.append(f"🚨 網頁偵測到跨網域密碼提交表單 ({extra['CrossDomainPasswordForms']} 個)")
+    elif extra.get("CrossDomainForms", 0) > 0:
+        rule_penalty += 8.0
+        reasons.append(f"⚠️ 網頁包含跨網域表單 ({extra['CrossDomainForms']} 個)")
+
+    if extra.get("HiddenIframes", 0) > 0:
+        rule_penalty += 12.0
+        reasons.append(f"⚠️ 網頁包含隱藏式 iframe ({extra['HiddenIframes']} 個)")
+
+    if extra.get("MetaRefreshes", 0) > 0:
+        rule_penalty += 10.0
+        reasons.append(f"⚠️ 網頁使用 Meta Refresh 自動重新導向 ({extra['MetaRefreshes']} 個)")
+
+    url_score = url_res["risk_score"]
+
+    # 若命中嚴格白名單且無跨網域密碼表單等極高危異常，維持安全
+    if url_res["whitelisted"] and extra.get("CrossDomainPasswordForms", 0) == 0:
+        fused_score = min(url_score, 2.0)
+    else:
+        if html_score is not None:
+            base_fused = 0.65 * url_score + 0.35 * html_score
+        else:
+            base_fused = url_score
+        fused_score = round(min(100.0, base_fused + rule_penalty), 2)
+
+    th_score = url_res["threshold"] * 100.0
+    if url_res["whitelisted"] and fused_score < 20.0:
+        pred_label, verdict, verdict_zh = 0, "safe", "安全網站（白名單認證）"
+    elif fused_score >= th_score:
+        pred_label, verdict, verdict_zh = 1, "phishing", "高風險釣魚網站（URL+HTML 綜合攔截）"
+    elif fused_score >= max(35.0, th_score - 18.0):
+        pred_label, verdict, verdict_zh = 0, "suspicious", "可疑網站（建議提高警覺）"
+    else:
+        pred_label, verdict, verdict_zh = 0, "safe", "正常安全網站"
+
+    result = dict(url_res)
+    result.update({
+        "prediction_label": pred_label,
+        "verdict": verdict,
+        "verdict_zh": verdict_zh,
+        "url_score": url_score,
+        "html_score": html_score,
+        "html_rule_penalty": rule_penalty,
+        "risk_score": fused_score,
+        "phishing_probability": round(fused_score / 100.0, 4),
+        "reasons": reasons,
+        "fusion_mode": "url_and_html",
+    })
+    return result
+
+
 if __name__ == "__main__":
-    # 簡單測試 CLI 執行
-    test_url = "http://example.com/login-verify-secure"
-    result = predict_single_url(test_url)
-    print(f"測試網址: {test_url}")
-    print(f"預測結果: {'釣魚網站 (Phishing)' if result['prediction_label'] == 1 else '正常網站 (Legitimate)'}")
-    print(f"信心分數: {result['prediction_proba']:.4f}")
+    for test_url in [
+        "https://www.ncnu.edu.tw/",
+        "https://www.google.com/search?q=phishing",
+        "http://paypal-login-security-check.com/verify?id=12345",
+        "digilander.libero.it/facebookit/",
+        "http://paypal.com.evil-login.tk/account/update",
+    ]:
+        r = predict_single_url(test_url)
+        print(
+            f"\n[{r['verdict'].upper():10s}] Score={r['risk_score']:5.2f}% | "
+            f"WL={r['whitelisted']} | {r['latency_ms']}ms | {test_url}"
+        )
+        print("  基模型投票:", r["model_breakdown"])
+        for reason in r["reasons"]:
+            print("   ", reason)

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>⚠️ 高風險釣魚網站已攔截 - Phishing Shield</title>
+  <link rel="stylesheet" href="blocked.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="shield-card">
+      <div class="header-row">
+        <div class="shield-badge">🛡️</div>
+        <div>
+          <span class="pill-danger">即時攔截保護已觸發</span>
+          <h1>Phishing Shield 已阻擋疑似釣魚網站</h1>
+          <p class="subtitle" id="verdictText">AI 混合集成引擎判定此網址具有高釣魚風險，為保護您的帳號密碼與個人資料，已即時中止連線。</p>
+        </div>
+      </div>
+
+      <div class="url-box">
+        <div class="label">遭攔截之目標網址</div>
+        <div class="url-value" id="blockedUrl">載入中...</div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">綜合風險分數</div>
+          <div class="metric-value danger" id="riskScore">--%</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">偵測引擎模式</div>
+          <div class="metric-value" id="engineMode">Hybrid Stacking ML</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">即時推論延遲</div>
+          <div class="metric-value" id="latencyMs">-- ms</div>
+        </div>
+      </div>
+
+      <div class="section">
+        <h2>🔍 偵測到的風險特徵與攔截理由</h2>
+        <ul class="reason-list" id="reasonList"></ul>
+      </div>
+
+      <div class="section" id="breakdownSection" style="display: none;">
+        <h2>🤖 多模型集成投票明細 (Model Ensemble Breakdown)</h2>
+        <div class="breakdown-grid" id="breakdownGrid"></div>
+      </div>
+
+      <div class="actions">
+        <button id="btnGoBack" class="btn btn-primary">🛡️ 立即返回安全頁面（推薦）</button>
+        <button id="btnWhitelist" class="btn btn-secondary">✅ 信任此網域並加入白名單</button>
+        <button id="btnProceed" class="btn btn-ghost">⚠️ 我了解風險，僅此次繼續前往</button>
+      </div>
+
+      <div class="footer-note">
+        Phishing Shield v2.0 • 國立暨南國際大學資管系智慧型釣魚網站偵測專題 • 所有網址特徵推論皆於本地端執行，不外傳個人隱私。
+      </div>
+    </div>
+  </div>
+  <script src="blocked.js"></script>
+</body>
+</html>
