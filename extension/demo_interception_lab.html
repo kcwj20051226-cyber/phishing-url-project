@@ -23,29 +23,21 @@
 <body>
   <h1>🛡️ Phishing Shield 瀏覽器外掛即時攔截展示頁</h1>
   <p>
-    本頁提供<strong>完全無害的模擬測試連結</strong>（使用不存在之虛構網域或公開正常站點），用於課堂簡報直接展示
-    Chrome / Edge 外掛之「白名單放行」與「即時釣魚攔截」功能。<br />
+    高風險示範連結使用保留的測試網域或文件示例 IP。正常連結指向公開網站。<br />
+    外掛判定高風險後，會將分頁導向警示頁。<br />
     請先確認已在瀏覽器載入 <code>extension/</code> 資料夾，並建議於背景啟動本地推論引擎：<code>uvicorn api.server:app --port 8765</code>。
   </p>
 
   <div class="card">
-    <h2>🚨 模擬高風險釣魚連結（點擊後外掛將立即跳轉至紅色攔截警示頁）</h2>
+    <h2>🚨 高風險示範連結</h2>
     <div class="link-list">
-      <a class="demo-link danger" href="http://paypal-login-security-verify.account-check.tk/webscr/cmd=_login-run&id=982374">
-        <span>http://paypal-login-security-verify.account-check.tk/webscr/cmd=_login-run&amp;id=982374</span>
-        <span class="tag danger">品牌偽裝 + 可疑 TLD</span>
-      </a>
       <a class="demo-link danger" href="http://198.51.100.42/apple-icloud/verify-account/login.php?session=70ffb52d079109dca566">
         <span>http://198.51.100.42/apple-icloud/verify-account/login.php?session=70ffb52d079109dca566</span>
         <span class="tag danger">IP 位址 + 長雜湊 + 敏感字</span>
       </a>
-      <a class="demo-link danger" href="http://www.google.com.security-update-portal.xyz/signin/confirm-password">
-        <span>http://www.google.com.security-update-portal.xyz/signin/confirm-password</span>
+      <a class="demo-link danger" href="http://www.google.com.security-update-portal.test/signin/confirm-password">
+        <span>http://www.google.com.security-update-portal.test/signin/confirm-password</span>
         <span class="tag danger">子網域白名單偽裝攻擊</span>
-      </a>
-      <a class="demo-link danger" href="http://digilander.libero.it/facebookit/login.php">
-        <span>http://digilander.libero.it/facebookit/login.php</span>
-        <span class="tag danger">期中漏判案例修復展示</span>
       </a>
     </div>
   </div>

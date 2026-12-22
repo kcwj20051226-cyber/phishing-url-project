@@ -3,7 +3,7 @@
  *
  * 修正重點：
  * 1. 快速探測本地 FastAPI (600ms timeout) + 10 秒離線冷卻快取，避免未開後端時卡頓 2 秒
- * 2. 同時監聽 onBeforeNavigate、tabs.onUpdated 與 onErrorOccurred（確保虛構 Demo 釣魚網域亦 100% 攔截）
+ * 2. 同時監聽 onBeforeNavigate、tabs.onUpdated 與 onErrorOccurred，將判定高風險的分頁導向警示頁
  * 3. 開啟 Popup 時若當前分頁尚未掃描，立即即時分析並更新徽章
  * 4. 「一鍵展示即時攔截畫面」即使在 chrome:// 頁面也能開啟新分頁完整展示
  */
@@ -101,8 +101,9 @@ async function analyzeWithBackendOrFallback(url, htmlFeatures = null, htmlExtra 
         return data;
       }
     } catch {
-      backendOfflineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
+      // Fall back if the server is unreachable or returns an invalid response.
     }
+    backendOfflineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
   }
 
   const localRes = localAnalyzeUrl(url, settings.customWhitelist, htmlExtra);
@@ -178,6 +179,11 @@ async function redirectToBlockedPage(tabId, result, allowNewTabFallback = false)
   }
 }
 
+async function isCurrentNavigation(tabId, url) {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  return Boolean(tab && (tab.pendingUrl || tab.url) === url);
+}
+
 async function handleNavigationCheck(tabId, url, isErrorFallback = false) {
   if (!isInspectableUrl(url)) return;
   if (tempBypassUrls.has(url)) {
@@ -195,6 +201,7 @@ async function handleNavigationCheck(tabId, url, isErrorFallback = false) {
 
   const settings = await getSettings();
   const result = await analyzeWithBackendOrFallback(url);
+  if (!(await isCurrentNavigation(tabId, url))) return;
   tabResults.set(tabId, result);
   updateBadge(tabId, result.verdict);
 
@@ -202,7 +209,8 @@ async function handleNavigationCheck(tabId, url, isErrorFallback = false) {
     await recordScanResult(result);
   }
 
-  if (settings.protectionEnabled && result.verdict === "phishing" && !result.whitelisted) {
+  if (settings.protectionEnabled && result.verdict === "phishing" && !result.whitelisted &&
+      await isCurrentNavigation(tabId, url)) {
     await redirectToBlockedPage(tabId, result, false);
   }
 }
@@ -239,6 +247,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       }
       const settings = await getSettings();
       const result = await analyzeWithBackendOrFallback(url, msg.html_features, msg.html_extra);
+      if (!(await isCurrentNavigation(tabId, url))) {
+        sendResponse({ action: "none" });
+        return;
+      }
       tabResults.set(tabId, result);
       updateBadge(tabId, result.verdict);
 
@@ -261,9 +273,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       let backendHealth = { online: false };
       try {
         const resp = await fetchWithTimeout(`${API_BASE}/health`, {}, API_HEALTH_TIMEOUT_MS);
-        if (resp.ok) {
-          const data = await resp.json();
-          backendHealth = { online: true, ...data };
+        const data = resp.ok ? await resp.json() : null;
+        if (data?.status === "ok" && data.engine?.loaded === true) {
+          backendHealth = { ...data, online: true };
           backendOfflineUntil = 0;
         } else {
           backendOfflineUntil = Date.now() + OFFLINE_COOLDOWN_MS;
@@ -278,7 +290,8 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         msg.tabId &&
         msg.tabUrl &&
         isInspectableUrl(msg.tabUrl) &&
-        (!tabResult || tabResult.url !== msg.tabUrl)
+        (!tabResult || tabResult.url !== msg.tabUrl ||
+          Boolean(tabResult.backendOnline) !== backendHealth.online)
       ) {
         tabResult = await analyzeWithBackendOrFallback(msg.tabUrl, null, null, backendHealth.online);
         tabResults.set(msg.tabId, tabResult);
@@ -300,14 +313,18 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     // 4. 來自 popup.js：一鍵展示即時攔截畫面（若當前分頁為系統頁則開新分頁）
     if (msg.type === "DEMO_INTERCEPT_URL") {
       const fallbackDemoUrl =
-        "http://paypal-login-security-verify.account-check.tk/webscr/cmd=_login-run&id=982374";
+        "http://198.51.100.42/apple-icloud/verify-account/login.php?session=70ffb52d079109dca566";
       let targetUrl = (msg.url || "").trim() || fallbackDemoUrl;
       let result = await analyzeWithBackendOrFallback(targetUrl, null, null, true);
 
       // 若使用者未填釣魚網址導致非高風險，改以標準模擬釣魚連結展示攔截頁
-      if (result.verdict !== "phishing") {
+      if ((result.verdict !== "phishing" || result.whitelisted) && targetUrl !== fallbackDemoUrl) {
         targetUrl = fallbackDemoUrl;
         result = await analyzeWithBackendOrFallback(targetUrl, null, null, true);
+      }
+      if (result.verdict !== "phishing" || result.whitelisted) {
+        sendResponse({ ok: false, result });
+        return;
       }
 
       await recordScanResult(result);

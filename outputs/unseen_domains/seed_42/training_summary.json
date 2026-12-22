@@ -1,0 +1,45 @@
+{
+  "train_samples": 6907,
+  "valid_samples": 1381,
+  "test_samples": 1380,
+  "legacy_feature_count": 17,
+  "final_feature_count": 56,
+  "optimal_threshold": 0.7,
+  "meta_weights": {
+    "XGBoost": -1.1419,
+    "LightGBM": 1.6815,
+    "Random Forest": 1.0779,
+    "Extra Trees": 2.6166,
+    "Char_TFIDF": 7.0909
+  },
+  "midterm_rf": {
+    "Accuracy": 0.863,
+    "Precision": 0.8835,
+    "Recall": 0.8331,
+    "F1-score": 0.8576,
+    "ROC-AUC": 0.9392,
+    "FPR": 0.1076,
+    "FNR": 0.1669,
+    "FP": 75,
+    "FN": 114,
+    "TN": 622,
+    "TP": 569
+  },
+  "final_hybrid_fusion": {
+    "Accuracy": 0.921,
+    "Precision": 0.9864,
+    "Recall": 0.8521,
+    "F1-score": 0.9144,
+    "ROC-AUC": 0.9631,
+    "FPR": 0.0115,
+    "FNR": 0.1479,
+    "FP": 8,
+    "FN": 101,
+    "TN": 689,
+    "TP": 582
+  },
+  "fpr_reduction_pct": 89.31,
+  "fnr_reduction_pct": 11.38,
+  "accuracy_gain_pct": 5.8,
+  "elapsed_seconds": 84.3
+}

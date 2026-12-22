@@ -152,18 +152,21 @@ document.addEventListener("DOMContentLoaded", async () => {
   btnDemoIntercept.addEventListener("click", () => {
     btnDemoIntercept.disabled = true;
     btnDemoIntercept.textContent = "🚨 啟動即時攔截示範中...";
-    const samplePhish =
-      manualInput.value.trim() ||
-      "http://paypal-login-security-verify.account-check.tk/webscr/cmd=_login-run&id=982374";
     chrome.runtime.sendMessage(
       {
         type: "DEMO_INTERCEPT_URL",
-        url: samplePhish,
+        url: manualInput.value.trim(),
         tabId: activeTabId,
         tabUrl: activeUrl
       },
-      () => {
-        window.close();
+      (response) => {
+        if (!chrome.runtime.lastError && response?.ok) {
+          window.close();
+          return;
+        }
+        manualResultEl.textContent = "目前未判定為高風險或外掛服務無回應，請重新測試。";
+        btnDemoIntercept.disabled = false;
+        btnDemoIntercept.textContent = "🚨 一鍵展示即時攔截畫面";
       }
     );
   });

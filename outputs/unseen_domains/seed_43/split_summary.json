@@ -1,0 +1,47 @@
+{
+  "dataset_sha256": "6c57f517d9513ee3ffba440be0dd42c064629c40254b55bd7a1611d4a75c4cc9",
+  "whitelist_sha256": "709f240962dacdadc5581e8a1145653d1332474b4ca00848a9f4594933a8404c",
+  "source_rows": 10000,
+  "excluded_rows_without_group": 332,
+  "versions": {
+    "scikit-learn": "1.9.1",
+    "xgboost": "3.5.0",
+    "lightgbm": "4.7.0",
+    "tldextract": "5.4.0"
+  },
+  "seed": 43,
+  "split_strategy": "StratifiedGroupKFold (7 outer folds, 5 stacking folds)",
+  "grouping": "ICANN public suffix eTLD+1 or canonical IP",
+  "splits": {
+    "train": {
+      "rows": 6902,
+      "normal": 3487,
+      "phishing": 3415,
+      "groups": 4079
+    },
+    "valid": {
+      "rows": 1385,
+      "normal": 700,
+      "phishing": 685,
+      "groups": 785
+    },
+    "test": {
+      "rows": 1381,
+      "normal": 698,
+      "phishing": 683,
+      "groups": 702
+    }
+  },
+  "group_overlap": {
+    "train_valid": 0,
+    "train_test": 0,
+    "valid_test": 0
+  },
+  "verification": {
+    "metrics_reproduced": true,
+    "test_rows_replayed": 1381,
+    "runtime_predictions_checked": 15,
+    "test_rows_matching_whitelist": 1,
+    "test_predictions_overridden_by_whitelist": 0
+  }
+}

@@ -15,7 +15,7 @@
   try {
     const raw = params.get("data");
     if (raw) {
-      data = { ...data, ...JSON.parse(decodeURIComponent(raw)) };
+      data = { ...data, ...JSON.parse(raw) };
     }
   } catch (err) {
     console.error("Failed to parse blocked payload:", err);
@@ -44,7 +44,13 @@
     breakdownEntries.forEach(([name, score]) => {
       const card = document.createElement("div");
       card.className = "model-pill";
-      card.innerHTML = `<div class="m-name">${name}</div><div class="m-score">${Number(score).toFixed(1)}%</div>`;
+      const label = document.createElement("div");
+      label.className = "m-name";
+      label.textContent = name;
+      const value = document.createElement("div");
+      value.className = "m-score";
+      value.textContent = `${Number(score).toFixed(1)}%`;
+      card.append(label, value);
       grid.appendChild(card);
     });
   }

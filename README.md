@@ -31,6 +31,17 @@
 | **誤判率 (FPR / FP)** | 9.87% (74 筆) | 2.93% (22 筆) | **2.40% (18 筆)** | **誤判減少 75.68%** |
 | **漏判率 (FNR / FN)** | 12.67% (95 筆) | **2.80% (21 筆)** | 4.00% (30 筆) | **漏判減少 68.43%** |
 
+### 未見網域補充實驗
+
+使用同一份 10,000 筆已清理網址，以 Public Suffix List 的註冊網域（eTLD+1）分組，IP 網址按 IP 分組，無法分組的網址會列入排除筆數。每次保留一折驗證、一折測試，剩餘五折訓練。訓練內部的五折堆疊也按網域分組，並且只用驗證集選閾值。
+
+```powershell
+python -m pip install -r requirements.txt
+python -m src.evaluate_unseen_domains --seeds 42 43 44
+```
+
+各次實驗的資料分布、零網域交集檢查、模型分數與推論核對記錄位於 [outputs/unseen_domains/](outputs/unseen_domains/)。[三次結果總表](outputs/unseen_domains/stability.csv)列出期中基準、期末融合模型和套用閾值及白名單後的分數。白名單是專案既有的先驗規則，因此「未見」指網址所屬網域未出現在該次訓練及驗證資料。
+
 ---
 
 ## 📂 專案架構
@@ -49,6 +60,8 @@
 
 ## 🚀 快速啟動指南
 
+第一次設定請依[期末版使用流程](使用流程.txt)建立虛擬環境並安裝指定版本。已有虛擬環境時，也請重新安裝 `requirements.txt`，讓套件版本與附帶的模型一致。
+
 ```powershell
 # 1. 啟動本地 FastAPI ML 推論引擎（供瀏覽器外掛即時連線）
 .venv\Scripts\python.exe -m uvicorn api.server:app --host 127.0.0.1 --port 8765
@@ -59,4 +72,13 @@
 # 3. 載入 Chrome / Edge 瀏覽器外掛
 #    前往 chrome://extensions/ -> 開啟開發人員模式 -> 載入未封裝項目 -> 選擇 extension/ 資料夾
 #    開啟 extension/demo_interception_lab.html 即可立即體驗即時攔截！
+```
+
+在 `http://127.0.0.1:8765/health` 確認 `status` 為 `ok` 且 `engine.loaded` 為 `true`。示範時先驗證警示頁顯示 Hybrid Stacking ML，再停止 FastAPI 重做一次，確認警示頁改為離線規則引擎。重新啟動後可開啟外掛彈窗，確認狀態已恢復連線。
+
+在有 Chrome、Edge 和 Node.js 的 Windows 環境可執行自動彩排。先關閉正在使用 8765 的專案伺服器，讓測試自行啟停。測試使用獨立設定檔，正常網站也由本機測試頁代替。
+
+```powershell
+.venv\Scripts\python.exe -m pip install playwright
+.venv\Scripts\python.exe tests/rehearse_extension.py --output rehearsal/result.json
 ```

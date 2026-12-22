@@ -123,11 +123,11 @@ def apply_whitelist_guard(urls, y_prob, threshold: float) -> tuple[np.ndarray, n
     return preds, adjusted_prob, wl_override_count
 
 
-def ensure_feature_files():
+def ensure_feature_files(data_dir: Path):
     """若特徵檔尚未更新為新版 56 特徵，自動重新萃取"""
-    train_feat = BASE_DIR / "data/processed/train_features.csv"
-    valid_feat = BASE_DIR / "data/processed/valid_features.csv"
-    test_feat = BASE_DIR / "data/processed/test_features.csv"
+    train_feat = data_dir / "train_features.csv"
+    valid_feat = data_dir / "valid_features.csv"
+    test_feat = data_dir / "test_features.csv"
 
     expected_cols = set(extract_features("https://example.com").keys())
     need_regen = False
@@ -144,20 +144,21 @@ def ensure_feature_files():
         print("🔄 偵測到特徵表尚未更新至期末優化版本，開始自動重新萃取特徵...")
         from src.extract_features_to_csv import convert_dataset_to_features
 
-        convert_dataset_to_features(str(BASE_DIR / "data/processed/train.csv"), str(train_feat))
-        convert_dataset_to_features(str(BASE_DIR / "data/processed/valid.csv"), str(valid_feat))
-        convert_dataset_to_features(str(BASE_DIR / "data/processed/test.csv"), str(test_feat))
+        convert_dataset_to_features(str(data_dir / "train.csv"), str(train_feat))
+        convert_dataset_to_features(str(data_dir / "valid.csv"), str(valid_feat))
+        convert_dataset_to_features(str(data_dir / "test.csv"), str(test_feat))
 
 
-def main():
+def main(*, experiment_root: Path = BASE_DIR, grouped_folds=None):
     start_time = time.time()
     print("🚀 開始執行期末進階多模型訓練、集成融合與消融實驗...")
 
-    ensure_feature_files()
+    data_dir = experiment_root / "data/processed"
+    ensure_feature_files(data_dir)
 
-    train_df = pd.read_csv(BASE_DIR / "data/processed/train_features.csv")
-    valid_df = pd.read_csv(BASE_DIR / "data/processed/valid_features.csv")
-    test_df = pd.read_csv(BASE_DIR / "data/processed/test_features.csv")
+    train_df = pd.read_csv(data_dir / "train_features.csv")
+    valid_df = pd.read_csv(data_dir / "valid_features.csv")
+    test_df = pd.read_csv(data_dir / "test_features.csv")
 
     feature_cols = [c for c in train_df.columns if c not in ("url", "label")]
     print(f"📦 資料筆數 -> Train: {len(train_df)}, Valid: {len(valid_df)}, Test: {len(test_df)}")
@@ -175,8 +176,8 @@ def main():
     y_test = test_df["label"].values
     urls_test = test_df["url"].astype(str).values
 
-    models_dir = BASE_DIR / "models"
-    tables_dir = BASE_DIR / "outputs/tables"
+    models_dir = experiment_root / "models"
+    tables_dir = experiment_root / "outputs/tables"
     models_dir.mkdir(parents=True, exist_ok=True)
     tables_dir.mkdir(parents=True, exist_ok=True)
 
@@ -356,7 +357,7 @@ def main():
             )),
         ],
         final_estimator=LogisticRegression(C=1.0, max_iter=1000, random_state=42),
-        cv=5,
+        cv=5 if grouped_folds is None else grouped_folds,
         stack_method="predict_proba",
         n_jobs=-1,
     )
@@ -376,12 +377,14 @@ def main():
     # 透過 5-Fold OOF 訓練 Meta-Learner，完全杜絕資料洩漏
     # =====================================================
     print("\n📌 [階段五] 訓練多模態混合堆疊融合模型 (Hybrid Stacking Fusion: 56f + Char TF-IDF)...")
-    skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    if grouped_folds is None:
+        skf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+        grouped_folds = list(skf.split(X_train, y_train))
     base_names = ["XGBoost", "LightGBM", "Random Forest", "Extra Trees", "Char_TFIDF"]
     oof_preds = np.zeros((len(train_df), len(base_names)), dtype=float)
 
-    for fold, (tr_idx, va_idx) in enumerate(skf.split(X_train, y_train), start=1):
-        print(f"  OOF Fold {fold}/5 ...", flush=True)
+    for fold, (tr_idx, va_idx) in enumerate(grouped_folds, start=1):
+        print(f"  OOF Fold {fold}/{len(grouped_folds)} ...", flush=True)
         X_tr_f, y_tr_f = X_train.iloc[tr_idx], y_train[tr_idx]
         X_va_f = X_train.iloc[va_idx]
         u_tr_f, u_va_f = urls_train[tr_idx], urls_train[va_idx]
@@ -530,7 +533,7 @@ def main():
         {"Experiment": "4. + Advanced Boosting (LightGBM, 56 features)", **{k: lgbm_row[k] for k in midterm_rf_metrics}},
         {"Experiment": "5. + Tabular Stacking Ensemble (56 features)", **ts_metrics},
         {"Experiment": "6. + Hybrid Stacking Fusion (56f + Char TF-IDF, th=0.50)", **hybrid_raw_metrics},
-        {"Experiment": f"7. + Threshold Tuning (th={optimal_th:.2f}) & Whitelist Guard", **final_metrics},
+        {"Experiment": f"7. + Threshold Tuning (th={optimal_th:.3f}) & Whitelist Guard", **final_metrics},
     ]
     ablation_df = pd.DataFrame(ablation_rows)
     ablation_df.to_csv(tables_dir / "ablation_study.csv", index=False, encoding="utf-8-sig")

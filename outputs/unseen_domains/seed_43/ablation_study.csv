@@ -1,0 +1,8 @@
+﻿Experiment,Accuracy,Precision,Recall,F1-score,ROC-AUC,FPR,FNR,FP,FN,TN,TP
+"1. Midterm Baseline (RF, 17 features)",0.8602,0.8816,0.8287,0.8543,0.9302,0.1089,0.1713,76,117,622,566
+"2. + Feature Optimization (RF, 56 features)",0.9138,0.9462,0.8755,0.9095,0.9515,0.0487,0.1245,34,85,664,598
+"3. + Advanced Boosting (XGBoost, 56 features)",0.9102,0.9444,0.8697,0.9055,0.9363,0.0501,0.1303,35,89,663,594
+"4. + Advanced Boosting (LightGBM, 56 features)",0.9066,0.9397,0.8668,0.9018,0.9375,0.0544,0.1332,38,91,660,592
+5. + Tabular Stacking Ensemble (56 features),0.9196,0.9598,0.8741,0.9149,0.9476,0.0358,0.1259,25,86,673,597
+"6. + Hybrid Stacking Fusion (56f + Char TF-IDF, th=0.50)",0.9298,0.9803,0.8755,0.925,0.9565,0.0172,0.1245,12,85,686,598
+7. + Threshold Tuning (th=0.645) & Whitelist Guard,0.9203,0.9914,0.8463,0.9131,0.9565,0.0072,0.1537,5,105,693,578

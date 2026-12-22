@@ -59,14 +59,14 @@ def _predict_with_hybrid_artifact(url: str, features_dict: dict, artifact: dict)
     """使用 Hybrid Stacking Fusion 封裝模型進行預測，回傳融合機率與各基模型分數"""
     feature_names = artifact["feature_names"]
     input_df = pd.DataFrame([[features_dict[f] for f in feature_names]], columns=feature_names)
-    canonical_url = url.split("://", 1)[1] if "://" in url else url
 
     base_scores: dict[str, float] = {}
     meta_vector = []
 
     for name in artifact["base_order"]:
         if name == "Char_TFIDF":
-            prob = float(artifact["tfidf_pipeline"].predict_proba([canonical_url])[0, 1])
+            # The TF-IDF pipeline is fitted on the complete URL from the dataset.
+            prob = float(artifact["tfidf_pipeline"].predict_proba([url])[0, 1])
             base_scores["Char N-gram TF-IDF"] = round(prob * 100, 2)
             meta_vector.append(prob)
         else:
