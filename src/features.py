@@ -4,7 +4,7 @@ URL 特徵萃取與風險特徵解釋模組 (Enhanced URL Feature Extraction - F
 設計原則：
 1. 完整保留期中 17 項基礎特徵（LEGACY_17_FEATURES），確保期中 vs 期末可進行公平對照。
 2. 針對期中錯誤分析之 False Positive（誤判）與 False Negative（漏判）根因，
-   新增 34 項高辨別度進階特徵（共 51 項特徵），涵蓋：
+   新增 39 項高辨別度進階特徵（共 56 項特徵），涵蓋：
    - 路徑與查詢結構特徵（path_length, path_depth, dot_in_path_count, dash_in_domain...）
    - 資訊熵與混淆偵測（url_entropy, domain_entropy, path_entropy, hex_token, punycode...）
    - 品牌偽裝與共用託管偵測（brand_impersonation, has_free_host, has_shortener...）
@@ -121,7 +121,7 @@ def shannon_entropy(text: str) -> float:
 
 def extract_features(url: str) -> dict:
     """
-    輸入一個 URL 字串，萃取出 51 個數值特徵（包含原期中 17 特徵 + 期末新增 34 項優化特徵）。
+    輸入一個 URL 字串，萃取出 56 個數值特徵（包含原期中 17 特徵 + 期末新增 39 項優化特徵）。
     """
     if not isinstance(url, str):
         url = str(url)

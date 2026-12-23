@@ -1,14 +1,14 @@
 """
-期末專題成果簡報自動建置腳本 — 25 頁完整版 (Final Capstone Presentation Builder, 25 Slides)
+期末專題成果簡報自動建置腳本 — 28 頁完整版 (Final Capstone Presentation Builder, 28 Slides)
 輸出：
-  - reports/釣魚網站偵測系統_期末簡報.pptx (16:9 寬螢幕, 25 頁, 含完整講者備忘稿)
+  - reports/釣魚網站偵測系統_期末簡報.pptx (16:9 寬螢幕, 28 頁, 含完整講者備忘稿)
 
-五大部分結構（適合 5 位成員每人負責 5 頁，對應 25~30 分鐘期末簡報）：
-  Part 1 (P1–P5)  : 封面、大綱、期中瓶頸、五大目標、資料集品質剖析
-  Part 2 (P6–P10) : 三層防禦架構、特徵優化總覽、特徵深探(結構/資訊熵)、特徵深探(品牌偽裝)、防偽白名單
-  Part 3 (P11–P15): 進階演算法選型、全體模型比較、5-Fold OOF Hybrid Stacking、閾值最佳化、7 階段消融實驗
-  Part 4 (P16–P20): 混淆矩陣對照、ROC/PR 曲線、特徵重要度與可解釋性、錯誤修復實例剖析、URL+HTML 雙模態融合
-  Part 5 (P21–P25): FastAPI 本地引擎、Chrome MV3 外掛架構、3 分鐘 Demo 腳本、工程文件與驗證、結論與展望 Q&A
+五大部分結構（第十組 4 位成員共同簡報，對應 25~30 分鐘期末成果報告）：
+  Part 1 (P1–P5)  : 封面、大綱、期中瓶頸、五大目標、資料集來源與品質剖析
+  Part 2 (P6–P10) : 三層防禦架構、特徵優化總覽、特徵深探(結構/資訊熵/HTTPS 釐清)、特徵深探(品牌偽裝)、防偽白名單
+  Part 3 (P11–P16): 進階演算法選型、全體模型比較、5-Fold OOF Hybrid Stacking、閾值最佳化、7 階段消融、未見網域 3 次驗證
+  Part 4 (P17–P22): 混淆矩陣、ROC/PR 曲線、特徵重要度、錯誤修復實例、URL+HTML 雙模態融合、同資料集融合權重實驗
+  Part 5 (P23–P28): FastAPI 本地引擎、Chrome MV3 外掛、外掛 30/30 實測與競品比較、3 分鐘 Demo、文件驗證、結論與 Q&A
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ PURPLE = RGBColor(0x7C, 0x3A, 0xED)
 PURPLE_SOFT = RGBColor(0xF5, 0xF3, 0xFF)
 
 FONT_ZH = "Microsoft JhengHei"
-TOTAL_SLIDES = 25
+TOTAL_SLIDES = 28
 
 
 def set_bg(slide, color=BG_LIGHT):
@@ -255,28 +255,28 @@ def build_presentation():
     sep = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0.95), Inches(4.72), Inches(6.8), Inches(0.03))
     sep.fill.solid(); sep.fill.fore_color.rgb = TEAL; sep.line.fill.background()
 
-    add_textbox(s, 0.95, 4.98, 7.4, 0.35, "專題團隊成員", font_size=13, bold=True, color=TEAL)
+    add_textbox(s, 0.95, 4.98, 7.4, 0.35, "專題團隊成員（第十組）", font_size=13, bold=True, color=TEAL)
     add_textbox(
         s, 0.95, 5.38, 7.5, 0.85,
-        "113213021 陳昱維　｜　113213065 謝承道　｜　113213069 蘇資晉\n"
-        "113213076 王志騰　｜　113213077 温佳哲",
+        "113213021 陳昱維　｜　113213065 謝承道\n"
+        "113213069 蘇資晉　｜　113213076 王志騰",
         font_size=14, color=NAVY, line_spacing=1.5
     )
     add_textbox(s, 0.95, 6.45, 7.4, 0.35, "GitHub: kcwj20051226-cyber/phishing-url-project  •  v2.0 Final Release", font_size=11, color=MUTED)
-    add_notes(s, "【P1 開場】歡迎各位老師同學！本次期末報告共分五大章節，完整展示我們從期中 88.73% 進化至 97.13% 並落地 Chrome 即時攔截外掛的全程成果。")
+    add_notes(s, "【P1 開場】歡迎各位老師同學！我們是第十組，本次期末報告共分五大章節，完整展示我們從期中 88.73% 進化至 97.13% 並落地 Chrome 即時攔截外掛與嚴謹驗證實驗的全程成果。")
 
     # =========================================================================
     # P2: 簡報大綱與五段式報告脈絡
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "簡報導覽", "報告大綱與五大章節脈絡（共 25 頁）", 2)
+    add_header(s, "簡報導覽", "報告大綱與五大章節脈絡（共 28 頁）", 2)
 
     parts = [
-        ("Part 1", "P1 – P5", "專案回顧與資料剖析", "期中瓶頸診斷、五大期末目標對照、資料集分布與 Train-Serving 品質盤點", TEAL),
-        ("Part 2", "P6 – P10", "三層架構、特徵與白名單", "三層式防禦設計、56 項優化特徵深探（結構/資訊熵/品牌偽裝）與防偽白名單", BLUE),
-        ("Part 3", "P11 – P15", "進階集成與混合融合", "XGBoost / LightGBM / Char TF-IDF 比較、5-Fold OOF Stacking、閾值調校與消融實驗", PURPLE),
-        ("Part 4", "P16 – P20", "效能評估與雙模態整合", "混淆矩陣、ROC/PR 曲線、特徵重要度、期中案例修復與 URL+HTML 融合", AMBER),
-        ("Part 5", "P21 – P25", "瀏覽器外掛、展示與總結", "FastAPI 本地引擎、Chrome MV3 外掛、3 分鐘實機 Demo、文件驗證與未來展望", GREEN),
+        ("Part 1", "P1 – P5", "專案回顧與資料剖析", "期中瓶頸診斷、五大期末目標對照、Kaggle / UCI 資料集來源與一致性說明", TEAL),
+        ("Part 2", "P6 – P10", "三層架構、特徵與白名單", "三層防禦設計、56 項特徵（含 HTTPS 邏輯釐清）、品牌偽裝與防偽白名單", BLUE),
+        ("Part 3", "P11 – P16", "進階集成與未見網域驗證", "Boosting / Char TF-IDF、5-Fold OOF Stacking、閾值調校、消融與未見網域 3 次評估", PURPLE),
+        ("Part 4", "P17 – P22", "效能評估與雙模態融合實驗", "混淆矩陣、ROC/PR、特徵重要度、案例修復、URL+HTML 融合與同資料集權重驗證", AMBER),
+        ("Part 5", "P23 – P28", "外掛實測、競品比較與總結", "FastAPI、MV3 外掛、30/30 雙瀏覽器實測與競品比較、3 分鐘 Demo、驗證與展望", GREEN),
     ]
     for i, (tag, pages, title, desc, col) in enumerate(parts):
         y = 1.48 + i * 1.08
@@ -287,7 +287,7 @@ def build_presentation():
         add_card(s, 2.68, y, 10.00, 0.92, fill_color=WHITE, border_color=CARD_BORDER)
         add_textbox(s, 2.92, y + 0.10, 9.5, 0.34, title, font_size=15.5, bold=True, color=NAVY)
         add_textbox(s, 2.92, y + 0.48, 9.5, 0.36, desc, font_size=12.2, color=SLATE)
-    add_notes(s, "【P2 大綱】整份報告分為五大部分，剛好對應我們 5 位成員的分工，每部分 5 頁，最後搭配 3 分鐘現場實機展示。")
+    add_notes(s, "【P2 大綱】整份報告分為五大部分，由我們第十組 4 位成員接力報告，並搭配 3 分鐘現場實機展示與完整驗證數據。")
 
     # =========================================================================
     # P3: 期中成果回顧與四大核心瓶頸
@@ -366,14 +366,14 @@ def build_presentation():
     add_picture_fit(s, FIG_DIR / "label_distribution.png", 0.78, 2.02, 6.18, 4.62)
 
     add_card(s, 7.32, 1.48, 5.36, 5.32, fill_color=TEAL_SOFT, border_color=TEAL_BORDER)
-    add_textbox(s, 7.55, 1.66, 4.9, 0.38, "🔎 深入資料稽核發現之三大關鍵現象", font_size=15.5, bold=True, color=TEAL_DARK)
+    add_textbox(s, 7.55, 1.66, 4.9, 0.38, "🔎 資料集來源選用與雙模組一致性說明", font_size=15.5, bold=True, color=TEAL_DARK)
     add_bullets(s, 7.55, 2.18, 4.9, 4.45, [
-        ("發現 1：完全相同切分確保公平對照", "維持與期中一致的 Train (7,000) / Valid (1,500) / Test (1,500) 分層抽樣切分，讓所有消融實驗具 100% 蘋果比蘋果的可信度"),
-        ("發現 2：原始網址皆無 http/https 前綴", "盤點 train.csv 發現 0 筆含 http:// 或 https://；因此期末實作去前綴正規化，徹底消除訓練與瀏覽器真實推論間的 Train-Serving Skew"),
-        ("發現 3：少量非 ASCII 雜訊與共用雲端釣魚", "偵測到少量編碼毀損字串與 docs.google.com 釣魚表單 → 據此新增 non_ascii_ratio 特徵與共用託管排除清單"),
-        ("發現 4：活化 Valid 驗證集", "期中閒置的 1,500 筆 valid.csv 成為期末決策閾值校準的獨立基準"),
-    ], font_size=12, space_after=10)
-    add_notes(s, "【P5 資料剖析】在做模型之前，我們先徹底盤點了資料集。我們刻意保留與期中完全一致的 test.csv 確保比較公平，同時揪出了無 scheme 前綴與雜訊字元兩大隱藏陷阱。")
+        ("URL：Kaggle phishing_site_urls.csv", "原始 54.9 萬筆清理抽樣為 10,000 筆 1:1 平衡切分（7,000/1,500/1,500），確保期中至期末公平對照"),
+        ("HTML：UCI PhiUSIIL #967 (2024)", "235,795 筆公開基準，提供 6 項預計算 HTML 結構欄位，支撐大規模消融與同資料集融合驗證"),
+        ("分開訓練 vs. 同資料集融合", "單模態訓練各取所長；驗證 URL+HTML 融合權重時，則改用同時含兩類欄位的 UCI #967 確保公平（見 P22）"),
+        ("資料稽核關鍵發現", "Kaggle 訓練集 0 筆含 http/https 前綴，且含少量非 ASCII 雜訊 → 導向去前綴正規化與 non_ascii_ratio"),
+    ], font_size=11.8, space_after=9)
+    add_notes(s, "【P5 資料剖析】回應期中提問：單模態各自採用 Kaggle 與 UCI #967 發揮資料優勢，而融合權重驗證則統一在同一批 UCI #967 資料集執行；同時保留原切分確保與期中公平對照。")
 
     # =========================================================================
     # P6: 期末三層式多模態防禦架構
@@ -493,33 +493,28 @@ def build_presentation():
         font_size=10.5
     )
 
-    # 右側：Train-Serving Skew 工程修正
+    # 右側：HTTPS 評分邏輯釐清與前綴對齊修正
     add_card(s, 6.98, 1.48, 5.70, 5.32, fill_color=TEAL_SOFT, border_color=TEAL, border_pt=1.5)
-    add_textbox(s, 7.22, 1.66, 5.2, 0.38, "🛠️ 端對端測試抓出的關鍵陷阱與修正", font_size=15.5, bold=True, color=TEAL_DARK)
+    add_textbox(s, 7.22, 1.66, 5.2, 0.38, "🛠️ HTTPS 評分邏輯釐清與前綴一致性修正", font_size=15.5, bold=True, color=TEAL_DARK)
+    add_card(s, 7.22, 2.16, 5.22, 2.28, fill_color=WHITE, border_color=TEAL_BORDER)
+    add_textbox(s, 7.40, 2.28, 4.86, 0.30, "❓ 沒有 HTTPS 就一律 +1 分嗎？（實測程式碼與模型）", font_size=12.8, bold=True, color=TEAL_DARK)
     add_textbox(
-        s, 7.22, 2.14, 5.2, 0.72,
-        "問題現象：訓練資料集網址皆無 https:// 前綴，若線上直接將瀏覽器網址送入模型，會多出 8 字元、2 個斜線與 1 個冒號，造成分數嚴重偏移！",
-        font_size=12.2, color=NAVY, line_spacing=1.32
+        s, 7.40, 2.62, 4.86, 1.72,
+        "• 人工規則對照組 (rule_based.py)：是，無 HTTPS 固定 +1 分（僅供期中基準比較，Recall 僅 14.5%）\n"
+        "• 正式 ML 模型 (RF / XGB / LGB / Stacking)：交由模型學習權重；因訓練集 0/7,000 筆含 https://，實測 has_https 重要度為 0.0 → 合法舊站不會只因 HTTP 被誤殺，掛免費 SSL 釣魚亦騙不過模型！\n"
+        "• 離線外掛備援 (detector_local.js)：僅在「HTTP 且含敏感關鍵字」才警示",
+        font_size=11.0, color=NAVY, line_spacing=1.28
     )
-    add_card(s, 7.22, 3.04, 5.22, 1.65, fill_color=WHITE, border_color=TEAL_BORDER)
-    add_textbox(s, 7.40, 3.16, 4.86, 0.32, "✅ 修正後標準特徵正規化管線：", font_size=13, bold=True, color=TEAL_DARK)
+    add_card(s, 7.22, 4.62, 5.22, 1.94, fill_color=GREEN_SOFT, border_color=GREEN)
+    add_textbox(s, 7.40, 4.74, 4.86, 0.30, "✅ Train-Serving 一致性修正 (src/features.py & predict.py)", font_size=12.5, bold=True, color=GREEN)
     add_textbox(
-        s, 7.40, 3.52, 4.86, 1.05,
-        "Step 1：先從原始 URL 解析 has_https (0/1) 與 hostname\n"
-        "Step 2：統一剝除 http:// 或 https:// 產生 canonical_url\n"
-        "Step 3：以 canonical_url 計算全部結構特徵與 Char TF-IDF",
-        font_size=11.8, color=SLATE, line_spacing=1.35
+        s, 7.40, 5.08, 4.86, 1.38,
+        "• 表格 56 特徵：先擷取 scheme/hostname，再剝除前綴算長度與符號\n"
+        "• Char N-gram TF-IDF：修正推論改吃完整網址，與訓練輸入 100% 一致\n"
+        "• 抽查 46 筆即時推論分數與分類，與批次評估結果完全相符（零偏移）",
+        font_size=11.4, color=NAVY, line_spacing=1.32
     )
-    add_card(s, 7.22, 4.90, 5.22, 1.65, fill_color=GREEN_SOFT, border_color=GREEN)
-    add_textbox(s, 7.40, 5.02, 4.86, 0.32, "📊 修正前後實測對比（https://www.bbc.com/news）", font_size=12.5, bold=True, color=GREEN)
-    add_textbox(
-        s, 7.40, 5.38, 4.86, 1.05,
-        "• 修正前：含 https:// 導致 TF-IDF 陌生字元偏移\n"
-        "• 修正後：與 www.bbc.com/news 產生 100% 相同特徵向量\n"
-        "• 實測風險：0.57% 安全（零 Train-Serving Skew！）",
-        font_size=11.8, color=NAVY, line_spacing=1.32
-    )
-    add_notes(s, "【P8 特徵深探一】這頁展現我們不只是跑模型，更透過端對端測試抓出並修復了實務上常見的 Train-Serving Skew 問題，讓瀏覽器真實網址與訓練資料完全對齊。")
+    add_notes(s, "【P8 特徵深探一】明確回應期中提問：只有規則對照組會對非 HTTPS 固定 +1 分；正式 ML 模型中 has_https 權重為 0.0，完全不會誤殺合法 HTTP 網站或被免費 SSL 釣魚欺騙；同時也修復了 TF-IDF 推論與訓練輸入一致性。")
 
     # =========================================================================
     # P9: 進階特徵深探（二）：品牌偽裝與免費託管偵測
@@ -775,10 +770,45 @@ def build_presentation():
     add_notes(s, "【P15 消融實驗】這張圖清楚證明每一步改進都不是憑空猜測：特徵優化帶來最大單步跳升，異質融合突破 97%，最後閾值校準再將誤報壓到 2.40%。")
 
     # =========================================================================
-    # P16: 期中 vs 期末混淆矩陣深度對照（大圖專頁）
+    # P16: 3.4 未見網域（Unseen Domains）3 次零重疊泛化評估
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 4 ｜ 深度效能評估", "期中 vs 期末混淆矩陣深度對照（Test Set, n=1,500）", 16)
+    add_header(s, "Part 3 ｜ 防資料洩漏嚴謹驗證", "3.4 未見網域補充實驗：3 次零網域重疊泛化評估", 16)
+
+    add_textbox(
+        s, 0.65, 1.42, 12.0, 0.34,
+        "🔬 依 Public Suffix List 註冊網域 (eTLD+1) 與 IP 做 StratifiedGroupKFold 切分（seed 42/43/44，train/valid/test 網域交集 = 0）",
+        font_size=13.5, bold=True, color=NAVY
+    )
+    add_styled_table(
+        s, 0.65, 1.84, 12.03, 2.38,
+        headers=["網址模型（3 次未見網域切分）", "平均準確率", "準確率範圍", "平均召回率", "誤報 FP (3次)", "漏報 FN (3次)", "ROC-AUC"],
+        rows=[
+            ["期中 Random Forest (17 特徵, th=0.50)", "86.45%", "86.02%–87.04%", "83.41%", "70 / 76 / 70", "114 / 117 / 109", "0.9287–0.9392"],
+            ["期末 Hybrid Fusion (56f+TF-IDF, th=0.50)", "93.10%", "92.47%–93.84%", "87.75%", "10 / 12 / 13", "75 / 85 / 91", "0.9548–0.9631"],
+            ["期末 Hybrid Fusion (驗證集閾值 0.645–0.735)", "91.93%", "91.67%–92.10%", "84.63%", "8 / 5 / 6", "101 / 105 / 109", "0.9549–0.9631"],
+        ],
+        col_widths=[3.45, 1.20, 1.65, 1.20, 1.45, 1.55, 1.53],
+        font_size=10.8
+    )
+
+    unseen_cards = [
+        ("🛡️ 杜絕「背網域」資料洩漏", "10,000 筆排除 332 筆無法分組樣本後，三次測試集分別為 1,380 / 1,381 / 1,381 筆；連 Stacking 內部 5 折也採網域分組，確保模型面對完全未見過的新網域仍領先期中 +6.65% Acc！", TEAL),
+        ("⚖️ 誠實呈現誤報與漏報取捨", "套用驗證集所選高閾值後，三次誤報由 10/12/13 筆再壓低至 8/5/6 筆，但漏報由 75/85/91 筆增至 101/105/109 筆（三次白名單覆蓋皆為 0，差異純粹來自閾值取捨）。", AMBER),
+        ("✅ 正式推論 46 筆抽查 100% 一致", "重載新訓練模型並抽查 46 筆即時推論（src/predict.py），分數與分類結果與批次評估 100% 吻合，結果獨立存放 outputs/unseen_domains/ 並保留既有報表。", BLUE),
+    ]
+    for i, (ut, ud, col) in enumerate(unseen_cards):
+        x = 0.65 + i * 4.10
+        add_card(s, x, 4.46, 3.84, 2.34, fill_color=WHITE, border_color=col, border_pt=1.4)
+        add_textbox(s, x + 0.18, 4.62, 3.48, 0.34, ut, font_size=13.5, bold=True, color=col)
+        add_textbox(s, x + 0.18, 5.02, 3.48, 1.66, ud, font_size=11.4, color=SLATE, line_spacing=1.32)
+    add_notes(s, "【P16 未見網域評估】這頁直接回應『模型是不是靠背網域拿高分』的質疑：在嚴格零網域重疊的三次獨立測試下，期末 Hybrid Fusion 仍將準確率從 86.45% 提升到 93.10%，誤報從 70+ 筆降到 10 筆左右。")
+
+    # =========================================================================
+    # P17: 期中 vs 期末混淆矩陣深度對照（大圖專頁）
+    # =========================================================================
+    s = prs.slides.add_slide(blank); set_bg(s)
+    add_header(s, "Part 4 ｜ 深度效能評估", "期中 vs 期末混淆矩陣深度對照（Test Set, n=1,500）", 17)
 
     add_card(s, 0.65, 1.48, 8.20, 5.32, fill_color=WHITE, border_color=CARD_BORDER)
     add_picture_fit(s, FIG_DIR / "confusion_matrix_comparison.png", 0.80, 1.62, 7.90, 5.04)
@@ -800,10 +830,10 @@ def build_presentation():
     add_notes(s, "【P16 混淆矩陣】把混淆矩陣獨立放大檢視：左下角的漏判從 95 驟降到 30，右上角的誤判從 74 驟降到 18，對角線正確預測總計達 1,452 / 1,500 筆。")
 
     # =========================================================================
-    # P17: ROC 與 Precision-Recall 曲線評估（大圖專頁）
+    # P18: ROC 與 Precision-Recall 曲線評估（大圖專頁）
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 4 ｜ 排序與區分能力", "ROC 曲線與 Precision-Recall 曲線跨模型比較", 17)
+    add_header(s, "Part 4 ｜ 排序與區分能力", "ROC 曲線與 Precision-Recall 曲線跨模型比較", 18)
 
     add_card(s, 0.65, 1.48, 12.03, 4.18, fill_color=WHITE, border_color=CARD_BORDER)
     add_picture_fit(s, FIG_DIR / "roc_pr_curves.png", 0.85, 1.56, 11.63, 4.02)
@@ -821,10 +851,10 @@ def build_presentation():
     add_notes(s, "【P17 ROC/PR 曲線】資安分類器不能只看單一閾值的 Accuracy，ROC 與 PR 曲線能驗證模型在不同嚴格程度下的排序能力。我們的最終融合模型 AUC 達 0.9950、AP 達 0.9952，遠勝所有單模。")
 
     # =========================================================================
-    # P18: 特徵重要度與模型可解釋性
+    # P19: 特徵重要度與模型可解釋性
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 4 ｜ 可解釋性分析", "Top 15 特徵重要度與中文即時風險解釋器", 18)
+    add_header(s, "Part 4 ｜ 可解釋性分析", "Top 15 特徵重要度與中文即時風險解釋器", 19)
 
     add_card(s, 0.65, 1.48, 6.65, 5.32, fill_color=WHITE, border_color=CARD_BORDER)
     add_textbox(s, 0.85, 1.58, 6.25, 0.32, "XGBoost + RF 平均特徵重要度（綠色＝期末新增特徵）", font_size=13, bold=True, color=TEAL_DARK)
@@ -851,10 +881,10 @@ def build_presentation():
     add_notes(s, "【P18 特徵重要度】為了讓使用者信任攔截畫面而非覺得系統亂封網站，我們將高重要度特徵轉譯為中文自然語言理由，直接顯示在 Streamlit 與 Chrome 攔截頁上。")
 
     # =========================================================================
-    # P19: 期中錯誤修復案例與困難樣本剖析
+    # P20: 期中錯誤修復案例與困難樣本剖析
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 4 ｜ 錯誤分析與案例追蹤", "期中誤判／漏判經典案例修復與剩餘盲區診斷", 19)
+    add_header(s, "Part 4 ｜ 錯誤分析與案例追蹤", "期中誤判／漏判經典案例修復與剩餘盲區診斷", 20)
 
     add_textbox(s, 0.65, 1.44, 12.0, 0.34, "🎯 期中錯誤案例修復實證對照表（取自 outputs/tables/fixed_error_cases.csv）", font_size=14.5, bold=True, color=NAVY)
     add_styled_table(
@@ -884,10 +914,10 @@ def build_presentation():
     add_notes(s, "【P19 錯誤分析】我們不藏拙，完整展示成功修復的 136 筆案例代表，也客觀分析剩下的 30 筆漏判主要是「合法網站遭入侵」，完美引出下一頁的 HTML 雙模態融合。")
 
     # =========================================================================
-    # P20: Layer 3 URL + HTML 雙模態融合與 HTML 消融成果
+    # P21: Layer 3 URL + HTML 雙模態融合與 HTML 消融成果
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 4 ｜ 多模態融合", "Layer 3：URL + HTML 雙模態融合與 HTML 模型升級", 20)
+    add_header(s, "Part 4 ｜ 多模態融合", "Layer 3：URL + HTML 雙模態融合與 HTML 模型升級", 21)
 
     add_card(s, 0.65, 1.48, 12.03, 1.24, fill_color=NAVY, border_color=None)
     add_textbox(s, 0.90, 1.62, 11.5, 0.32, "Layer 3 雙模態綜合風險融合公式 (src/predict.py)", font_size=13, bold=True, color=TEAL_BORDER)
@@ -923,13 +953,56 @@ def build_presentation():
         "💡 瀏覽器外掛 content.js 採用與後端完全一致的 DOM 特徵定義，使用者瀏覽網頁時會自動回傳 6 項 DOM 特徵執行二次複檢！",
         font_size=11.8, bold=True, color=TEAL_DARK, line_spacing=1.28
     )
-    add_notes(s, "【P20 雙模態融合】這頁將期中的 HTML 研究線與期末的 URL 融合模型正式合體，解決遭駭網站問題，並確認在 scikit-learn 1.10 環境下零警告穩定運行。")
+    add_notes(s, "【P21 雙模態融合】這頁將期中的 HTML 研究線與期末的 URL 融合模型正式合體，解決遭駭網站問題，並確認在 scikit-learn 1.10 環境下零警告穩定運行。")
 
     # =========================================================================
-    # P21: FastAPI 本地即時推論引擎設計
+    # P22: 3.5 同資料集（UCI #967）URL + HTML 融合權重實驗
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 5 ｜ 後端推論服務", "FastAPI 本地即時推論引擎架構 (api/server.py)", 21)
+    add_header(s, "Part 4 ｜ 同資料集融合驗證", "3.5 URL + HTML 融合權重驗證實驗（UCI PhiUSIIL #967）", 22)
+
+    add_textbox(
+        s, 0.65, 1.42, 12.0, 0.34,
+        "🧪 同一批網站比較 URL 與 HTML 融合效果：UCI #967 抽樣 10,000 筆、3 次網域零重疊切分（每次測試 1,430 筆，掃描 21 組權重）",
+        font_size=13.2, bold=True, color=NAVY
+    )
+    add_styled_table(
+        s, 0.65, 1.84, 12.03, 2.75,
+        headers=["融合方法（th=0.50，停用白名單與規則加分）", "平均準確率", "平均召回率", "平均 F1", "3 次總漏判 (FN)", "3 次總誤報 (FP)"],
+        rows=[
+            ["只看 URL（56f + Char TF-IDF Stacking）", "99.74%", "99.46%", "99.70%", "10 筆", "1 筆"],
+            ["只看 HTML（6 特徵 Random Forest）", "95.55%", "94.33%", "94.77%", "104 筆", "87 筆"],
+            ["固定 65/35 融合（與兩階段模擬 65/35）", "99.74%", "99.46%", "99.70%", "10 筆", "1 筆"],
+            ["驗證集最佳權重 50/50（3 次驗證集皆最高 F1）", "99.95%", "99.89%", "99.95%", "2 筆（補救 8 筆）", "0 筆（修正 1 筆）"],
+        ],
+        col_widths=[4.45, 1.35, 1.35, 1.35, 1.85, 1.68],
+        font_size=10.8
+    )
+
+    add_card(s, 0.65, 4.78, 5.85, 2.04, fill_color=TEAL_SOFT, border_color=TEAL, border_pt=1.4)
+    add_textbox(s, 0.88, 4.92, 5.4, 0.34, "✅ 實驗證實 HTML 能補救網址漏判", font_size=14.2, bold=True, color=TEAL_DARK)
+    add_textbox(
+        s, 0.88, 5.30, 5.4, 1.38,
+        "• 三次獨立切分中，50/50 融合分別補救 2、3、3 筆網址漏判，另修正 1 筆誤報，且沒有新增任何一筆錯誤！\n"
+        "• 同時證實：若第一階段已直接攔截誤報，第二階段無法撤回，因此分階段攔截與同時計分需分開評估。",
+        font_size=11.4, color=NAVY, line_spacing=1.32
+    )
+
+    add_card(s, 6.83, 4.78, 5.85, 2.04, fill_color=AMBER_SOFT, border_color=AMBER, border_pt=1.4)
+    add_textbox(s, 7.06, 4.92, 5.4, 0.34, "⚠️ 誠實資料限制與保守部署決策", font_size=14.2, bold=True, color=AMBER)
+    add_textbox(
+        s, 7.06, 5.30, 5.4, 1.38,
+        "• UCI 正常網址皆為 HTTPS + www + 根路徑，且 HTML 為預計算特徵（未經瀏覽器實抓），故分數偏高不可代表真實外掛準確率。\n"
+        "• 因此將 50/50 列為「候選權重」，正式線上系統仍維持保守的 65/35 與 0.635 閾值，待跨時期深層路徑獨立資料驗證。",
+        font_size=11.4, color=NAVY, line_spacing=1.32
+    )
+    add_notes(s, "【P22 同資料集融合實驗】回應老師『資料集不同如何驗證融合權重』的提問：我們在同時含 URL 與 HTML 欄位的 UCI #967 上跑了 3 次零網域重疊實驗，證實 50/50 可補救 8 筆漏判且零新增錯誤，同時誠實說明 UCI 格式限制，正式系統維持保守 65/35。")
+
+    # =========================================================================
+    # P23: FastAPI 本地即時推論引擎設計
+    # =========================================================================
+    s = prs.slides.add_slide(blank); set_bg(s)
+    add_header(s, "Part 5 ｜ 後端推論服務", "FastAPI 本地即時推論引擎架構 (api/server.py)", 23)
 
     add_textbox(s, 0.65, 1.46, 12.0, 0.34, "🔌 RESTful API 端點規格（本地監聽 http://127.0.0.1:8765，附互動式 /docs 文件）", font_size=14.5, bold=True, color=NAVY)
     add_styled_table(
@@ -959,10 +1032,10 @@ def build_presentation():
     add_notes(s, "【P21 FastAPI 引擎】瀏覽器外掛無法直接跑 Python 版的 XGBoost 和 LightGBM，因此我們設計了輕量級本地 FastAPI 推論伺服器作為橋樑，兼顧毫秒級速度與本地隱私保護。")
 
     # =========================================================================
-    # P22: Phishing Shield v2.0 瀏覽器外掛架構 (Chrome / Edge MV3)
+    # P24: Phishing Shield v2.0 瀏覽器外掛架構 (Chrome / Edge MV3)
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 5 ｜ 期末目標五：即時攔截外掛", "Phishing Shield v2.0：Chrome / Edge Manifest V3 架構", 22)
+    add_header(s, "Part 5 ｜ 期末目標五：即時攔截外掛", "Phishing Shield v2.0：Chrome / Edge Manifest V3 架構", 24)
 
     steps = [
         ("1. 使用者點擊連結", "webNavigation\nonBeforeNavigate", WHITE, CARD_BORDER),
@@ -989,13 +1062,69 @@ def build_presentation():
         add_card(s, x, y, 5.90, 1.72, fill_color=WHITE, border_color=CARD_BORDER)
         add_textbox(s, x + 0.20, y + 0.14, 5.5, 0.36, et, font_size=14.5, bold=True, color=TEAL_DARK)
         add_textbox(s, x + 0.20, y + 0.56, 5.5, 1.05, ed, font_size=12, color=SLATE, line_spacing=1.35)
-    add_notes(s, "【P22 瀏覽器外掛】Phishing Shield v2.0 符合 Chrome 最新 Manifest V3 標準，最貼心的是離線自動降級與安全離線展示頁，讓課堂 Demo 絕不會因為網路或環境問題中斷。")
+    add_notes(s, "【P24 瀏覽器外掛】Phishing Shield v2.0 符合 Chrome 最新 Manifest V3 標準，最貼心的是離線自動降級與安全離線展示頁，讓課堂 Demo 絕不會因為網路或環境問題中斷。")
 
     # =========================================================================
-    # P23: 系統整合與 3 分鐘現場實機 Demo 腳本
+    # P25: 5.3 外掛 30/30 雙瀏覽器實測、白名單衝突修復與競品比較
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 5 ｜ 實機展示腳本", "Streamlit 儀表板與瀏覽器外掛 3 分鐘現場 Demo", 23)
+    add_header(s, "Part 5 ｜ 外掛實測與競品定位", "外掛 30/30 雙瀏覽器實測、白名單衝突修復與競品比較", 25)
+
+    # 左側：外掛實測表 + 白名單衝突修復
+    add_card(s, 0.65, 1.48, 5.75, 5.32, fill_color=WHITE, border_color=TEAL_BORDER, border_pt=1.4)
+    add_textbox(s, 0.85, 1.62, 5.35, 0.34, "🧪 Chrome / Edge 30 輪自動化實測 (browser.json)", font_size=14, bold=True, color=TEAL_DARK)
+    add_styled_table(
+        s, 0.85, 2.02, 5.35, 2.55,
+        headers=["瀏覽器", "後端狀態", "通過", "網址中位數", "DOM 中位數"],
+        rows=[
+            ["Chrome", "連線", "5 / 5", "312 ms", "321 ms"],
+            ["Chrome", "離線", "5 / 5", "174 ms", "143 ms"],
+            ["Chrome", "恢復連線", "5 / 5", "311 ms", "381 ms"],
+            ["Edge", "連線", "5 / 5", "332 ms", "330 ms"],
+            ["Edge", "離線", "5 / 5", "235 ms", "129 ms"],
+            ["Edge", "恢復連線", "5 / 5", "320 ms", "375 ms"],
+        ],
+        col_widths=[1.05, 1.15, 0.85, 1.15, 1.15],
+        font_size=10.2
+    )
+    add_card(s, 0.85, 4.72, 5.35, 1.90, fill_color=TEAL_SOFT, border_color=TEAL)
+    add_textbox(s, 1.02, 4.82, 5.0, 0.30, "🔧 白名單與高風險攔截衝突修復", font_size=12.8, bold=True, color=NAVY)
+    add_textbox(
+        s, 1.02, 5.16, 5.0, 1.38,
+        "• 拆分 whitelist_matched（命中）與 whitelisted（實際放行）\n"
+        "• 偵測到「跨網域密碼表單」立即取消自動放行，重算融合風險\n"
+        "• background.js 統一遵循最終 verdict 攔截，並補上 XSS 防護與分頁競態檢查",
+        font_size=10.8, color=SLATE, line_spacing=1.28
+    )
+
+    # 右側：競品比較表
+    add_card(s, 6.62, 1.48, 6.06, 5.32, fill_color=WHITE, border_color=CARD_BORDER, border_pt=1.4)
+    add_textbox(s, 6.82, 1.62, 5.66, 0.34, "🌐 與現有線上釣魚檢測工具客觀比較", font_size=14, bold=True, color=NAVY)
+    add_styled_table(
+        s, 6.82, 2.02, 5.66, 3.35,
+        headers=["比較項目", "線上查詢站\n(VirusTotal/PhishTank)", "瀏覽器防護\n(Safe Browsing)", "本專案\nPhishing Shield"],
+        rows=[
+            ["防護時機", "事後手動貼上查詢", "瀏覽背景雲端比對", "導覽前主動分析\n+ DOM 二次複檢"],
+            ["零日新網址", "待檢舉收錄有時間差", "依賴雲端舉報回流", "直接依結構/DOM\n即時推論"],
+            ["隱私與離線", "須上傳雲端；無法離線", "依賴雲端同步", "100% 本機推論\n斷線自動降級"],
+            ["可解釋性", "防毒標籤 / 截圖", "僅紅頁不給特徵", "5 模型投票 +\n白話中文理由"],
+            ["各自優勢與限制", "優勢：全球情資庫最廣", "優勢：零安裝低誤報", "限制：無 WHOIS/\n全球即時黑名單"],
+        ],
+        col_widths=[1.16, 1.50, 1.40, 1.60],
+        font_size=9.8
+    )
+    add_textbox(
+        s, 6.82, 5.52, 5.66, 1.15,
+        "💡 定位結語：我們不宣稱取代 VirusTotal 或 Safe Browsing 的龐大全球黑名單，而是定位為「保護本機隱私、可解釋、補齊零日新網址與離線場景」之互補型本地防線。",
+        font_size=11.0, bold=True, color=TEAL_DARK, line_spacing=1.30
+    )
+    add_notes(s, "【P25 外掛實測與競品比較】左邊呈現 Chrome 與 Edge 30/30 實測通過與白名單覆寫衝突修復；右邊客觀回應老師『與現有檢測網站有何不同』，清楚界定我們與雲端黑名單的互補定位。")
+
+    # =========================================================================
+    # P26: 系統整合與 3 分鐘現場實機 Demo 腳本
+    # =========================================================================
+    s = prs.slides.add_slide(blank); set_bg(s)
+    add_header(s, "Part 5 ｜ 實機展示腳本", "Streamlit 儀表板與瀏覽器外掛 3 分鐘現場 Demo", 26)
 
     add_card(s, 0.65, 1.48, 5.85, 5.32, fill_color=WHITE, border_color=TEAL_BORDER, border_pt=1.5)
     add_textbox(s, 0.90, 1.66, 5.35, 0.38, "🖥️ Part A：Streamlit 升級版六大模組展示", font_size=15.5, bold=True, color=TEAL_DARK)
@@ -1013,7 +1142,7 @@ def build_presentation():
     add_bullets(s, 7.08, 2.18, 5.35, 3.55, [
         ("1. 啟動 FastAPI 推論引擎", "開啟外掛 Popup 確認顯示「🟢 ML 後端已連線 (Hybrid Stacking)」"),
         ("2. 正常白名單放行", "開啟 https://www.ncnu.edu.tw/ → 圖示顯示綠色 ✓，風險 1.0%"),
-        ("3. 釣魚連結即時攔截", "開啟 extension/demo_interception_lab.html 點擊品牌偽裝或子網域偽裝連結 → 毫秒級跳轉紅色保護頁！"),
+        ("3. 釣魚連結即時攔截", "開啟 extension/demo_interception_lab.html 點擊 RFC 保留示範連結 (198.51.100.42 / .test) → 即時跳轉紅色保護頁！"),
         ("4. 自我修正機制展示", "於攔截頁示範「加入白名單並放行」或「返回安全頁面」"),
     ], font_size=12.2, space_after=10)
     add_card(s, 7.08, 5.88, 5.35, 0.72, fill_color=NAVY, border_color=None)
@@ -1021,51 +1150,51 @@ def build_presentation():
     add_notes(s, "【P23 實機展示】報告進行到此頁時切換螢幕做 3 分鐘現場實機 Demo：先看 Streamlit 儀表板，再切到 Chrome 點擊 demo_interception_lab.html 展示即時跳轉紅色攔截頁！")
 
     # =========================================================================
-    # P24: 期末目標四：完整工程文件與 6/6 自動化品質驗證
+    # P27: 期末目標四：完整工程文件與 6/6 自動化品質驗證
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 5 ｜ 工程文件與品質保證", "完整技術手冊、專案報告書與 6/6 自動化端對端驗證", 24)
+    add_header(s, "Part 5 ｜ 工程文件與品質保證", "完整技術手冊、專案報告書與自動化端對端驗證", 27)
 
     add_card(s, 0.65, 1.48, 5.95, 5.32, fill_color=WHITE, border_color=CARD_BORDER)
     add_textbox(s, 0.90, 1.66, 5.45, 0.38, "📚 完整交付文件與可重現資產", font_size=15.5, bold=True, color=TEAL_DARK)
     add_bullets(s, 0.90, 2.18, 5.45, 4.4, [
         ("技術手冊 (docs/TECHNICAL_MANUAL.md)", "完整記錄 Mermaid 架構圖、56 項特徵規格表、防偽白名單邏輯、Fusion 公式、API 規格與排錯指南"),
-        ("期末報告書 (reports/FINAL_PROJECT_REPORT.md)", "涵蓋期中診斷、方法論、7 階段消融數據、8 張 300 DPI 圖表、案例修復分析與未來展望"),
-        ("快速操作與開源管理", "更新 README.md、requirements.txt 與使用流程.txt；90 秒內可一鍵重訓所有模型與圖表"),
-        ("完整獨立虛擬環境 (.venv)", "預先建置 Python 3.12 環境，免重新安裝即可直接啟動展示"),
-    ], font_size=12.2, space_after=11)
+        ("期末報告書 (reports/FINAL_PROJECT_REPORT.md)", "涵蓋期中診斷、7 階段消融、3.4 未見網域、3.5 同資料集融合、5.3 外掛 30/30 實測與 5.4 競品比較"),
+        ("自動化測試與演練腳本", "包含 tests/verify_all.py、tests/test_fusion.py 與 Playwright 雙瀏覽器演練 tests/rehearse_extension.py"),
+        ("一鍵啟動與獨立虛擬環境", "雙擊 啟動系統.bat 自動建置 .venv 並同步啟動 FastAPI (:8765) 與 Streamlit (:8501)"),
+    ], font_size=12.0, space_after=10)
 
     add_card(s, 6.83, 1.48, 5.85, 5.32, fill_color=GREEN_SOFT, border_color=GREEN, border_pt=1.5)
-    add_textbox(s, 7.08, 1.66, 5.35, 0.38, "✅ tests/verify_all.py 端對端驗證 100% 通過", font_size=15.2, bold=True, color=GREEN)
+    add_textbox(s, 7.08, 1.66, 5.35, 0.38, "✅ verify_all.py & test_fusion.py 100% 通過", font_size=15.0, bold=True, color=GREEN)
     checks = [
-        ("[1/6] Python 語法編譯檢查", "14 支核心模組全部零警告通過"),
+        ("[1/6] Python 語法編譯檢查", "全部 17 支核心模組零錯誤通過"),
         ("[2/6] Chrome MV3 外掛完整性", "manifest.json、圖示、腳本與 112 筆白名單驗證"),
         ("[3/6] 防偽白名單安全測試", "子網域 / 路徑 / @ / 共用託管 / IP 8/8 全數通過"),
-        ("[4/6] Hybrid Stacking 即時推論", "暨大官網 1.0% 安全；品牌與子網域偽裝 >99.6% 攔截"),
-        ("[5/6] URL+HTML 雙模態融合", "正常頁 0.57% 安全；高危釣魚頁 100.0% 攔截"),
-        ("[6/6] FastAPI 本地 API 端點", "/health & /api/analyze 實測回應正常 (~93ms)"),
+        ("[4/6] Hybrid Stacking 即時推論", "暨大官網 1.0% 安全；品牌與子網域偽裝 >99.7% 攔截"),
+        ("[5/6] URL+HTML 雙模態融合", "正常頁 7.67% 安全；跨網域密碼表單取消白名單強制攔截"),
+        ("[6/6] FastAPI 與融合單元測試", "/health & /api/analyze + test_fusion.py 全數通過"),
     ]
     for idx, (ct, cd) in enumerate(checks):
         y = 2.18 + idx * 0.72
         add_card(s, 7.06, y, 5.38, 0.62, fill_color=WHITE, border_color=TEAL_BORDER)
         add_textbox(s, 7.22, y + 0.05, 5.05, 0.26, f"✔ {ct}", font_size=12, bold=True, color=NAVY)
         add_textbox(s, 7.22, y + 0.32, 5.05, 0.25, cd, font_size=10.8, color=SLATE)
-    add_notes(s, "【P24 文件與驗證】我們撰寫了完整技術手冊與期末報告書，同時建立自動化測試腳本 verify_all.py，確保所有程式、模型、API 與外掛元件每次交付都維持 100% 可用狀態。")
+    add_notes(s, "【P27 文件與驗證】我們撰寫了完整技術手冊與期末報告書，同時建立自動化測試 verify_all.py、test_fusion.py 與 Playwright 外掛演練，確保每次交付都 100% 可重現。")
 
     # =========================================================================
-    # P25: 結論、研究限制與未來展望 + Q&A
+    # P28: 結論、研究限制與未來展望 + Q&A
     # =========================================================================
     s = prs.slides.add_slide(blank); set_bg(s)
-    add_header(s, "Part 5 ｜ 總結與展望", "期末專題結論、研究限制與未來演進方向", 25)
+    add_header(s, "Part 5 ｜ 總結與展望", "期末專題結論、研究限制與未來演進方向", 28)
 
     add_card(s, 0.65, 1.48, 5.85, 3.92, fill_color=TEAL_SOFT, border_color=TEAL, border_pt=1.5)
     add_textbox(s, 0.90, 1.66, 5.35, 0.38, "🏆 期末核心結論", font_size=16, bold=True, color=TEAL_DARK)
     add_bullets(s, 0.90, 2.16, 5.35, 3.1, [
-        ("準度全面躍升", "相同測試集準確率 88.73% → 97.13%（校準後 96.80%），ROC-AUC 達 0.9950"),
+        ("準度全面躍升", "同測試集 88.73% → 97.13%（校準 96.80%）；未見網域零重疊亦達 93.10%"),
         ("誤報大幅壓低", "FPR 由 9.87% → 2.40%（-75.7%），總錯誤數減少 71.6%"),
-        ("安全與體驗並重", "防偽白名單 + 三段式風險分級，大幅減輕日常瀏覽干擾"),
-        ("真正落地可用", "完成 Chrome/Edge MV3 即時攔截外掛、完整文件與自動化驗證"),
-    ], font_size=12.5, space_after=10)
+        ("嚴謹雙模態驗證", "UCI #967 同資料集證實 HTML 可補救漏判；修復白名單覆寫衝突"),
+        ("真正落地可用", "Chrome/Edge MV3 外掛 30/30 實測通過，具本機隱私與離線降級"),
+    ], font_size=12.2, space_after=10)
 
     add_card(s, 6.83, 1.48, 5.85, 3.92, fill_color=WHITE, border_color=CARD_BORDER)
     add_textbox(s, 7.08, 1.66, 5.35, 0.38, "🔭 研究限制與未來展望", font_size=16, bold=True, color=NAVY)
@@ -1079,14 +1208,14 @@ def build_presentation():
     add_textbox(s, 0.90, 5.76, 11.53, 0.48, "感謝各位老師與同學的聆聽！　敬請指教  Q & A", font_size=22, bold=True, color=WHITE, align=PP_ALIGN.CENTER)
     add_textbox(
         s, 0.90, 6.32, 11.53, 0.36,
-        "國立暨南國際大學資訊管理學系 ｜ 陳昱維、謝承道、蘇資晉、王志騰、温佳哲",
+        "國立暨南國際大學資訊管理學系 ｜ 第十組：陳昱維、謝承道、蘇資晉、王志騰",
         font_size=12.5, color=TEAL_BORDER, align=PP_ALIGN.CENTER
     )
-    add_notes(s, "【P25 結語】感謝各位老師與同學的聆聽！以上是我們智慧型釣魚網站偵測系統期末成果報告，歡迎各位提問指教。")
+    add_notes(s, "【P28 結語】感謝各位老師與同學的聆聽！以上是第十組智慧型釣魚網站偵測系統期末成果報告，歡迎各位提問指教。")
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     prs.save(str(OUT_PATH))
-    print(f"🎉 25 頁期末簡報已成功建置：{OUT_PATH} (共 {len(prs.slides)} 頁)")
+    print(f"🎉 {len(prs.slides)} 頁期末簡報已成功建置：{OUT_PATH} (共 {len(prs.slides)} 頁)")
 
 
 if __name__ == "__main__":

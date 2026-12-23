@@ -740,9 +740,8 @@ elif app_mode == "📖 專案介紹":
 
     st.markdown("---")
     st.subheader("👥 團隊成員（國立暨南國際大學資訊管理學系）")
-    c1, c2, c3, c4, c5 = st.columns(5)
+    c1, c2, c3, c4 = st.columns(4)
     c1.metric("113213021", "陳昱維")
     c2.metric("113213065", "謝承道")
     c3.metric("113213069", "蘇資晉")
     c4.metric("113213076", "王志騰")
-    c5.metric("113213077", "温佳哲")
