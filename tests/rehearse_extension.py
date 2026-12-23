@@ -103,7 +103,10 @@ def exercise(context, prefix, *, online):
         page.goto(LAB)
         fixture = page.locator(".danger.demo-link").first
         original = fixture.get_attribute("href")
+        started = time.perf_counter()
         fixture.evaluate("(element) => element.click()")
+        page.locator("#engineMode").wait_for(state="visible", timeout=5000)
+        elapsed = round(1000 * (time.perf_counter() - started), 2)
         engine = "Hybrid Stacking ML" if online else "離線規則引擎"
         expect(page.locator("#engineMode")).to_contain_text(engine)
         assert page.url.startswith(f"{prefix}blocked.html?")
@@ -126,7 +129,22 @@ def exercise(context, prefix, *, online):
             page.url,
         )
         assert verdict == ["safe", True, online], verdict
-        return {"high_risk_redirect": True, "engine": engine, "risk_score": score, "trusted_passed": True}
+        # All content is supplied locally. The form is disabled and never submitted.
+        dom_url = "https://www.google.com/fixture"
+        page.route(dom_url, lambda route: route.fulfill(
+            content_type="text/html",
+            body=('<meta http-equiv="refresh" content="600">'
+                  '<iframe hidden></iframe>'
+                  '<form action="https://other.invalid/" onsubmit="return false">'
+                  '<input disabled type="password"><button disabled>Test</button></form>')))
+        start_dom = time.perf_counter()
+        page.goto(dom_url, wait_until="commit")
+        page.locator("#engineMode").wait_for(state="visible", timeout=5000)
+        dom_elapsed = round(1000 * (time.perf_counter() - start_dom), 2)
+        expect(page.locator("#engineMode")).to_contain_text(engine)
+        expect(page.locator("#blockedUrl")).to_have_text(dom_url)
+        return {"redirect_ms": elapsed, "high_risk_redirect": True, "engine": engine,
+                "risk_score": score, "trusted_passed": True, "dom_redirect_ms": dom_elapsed}
     finally:
         popup.close()
         page.close()
@@ -136,7 +154,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--channels", nargs="+", choices=["chrome", "msedge"], default=["chrome", "msedge"])
+    parser.add_argument("--repeat", type=int, default=1)
     args = parser.parse_args()
+    if args.repeat < 1:
+        parser.error("--repeat must be positive")
+
+    def measure(context, prefix, *, online):
+        trials = []
+        for _ in range(args.repeat):
+            try:
+                trials.append(exercise(context, prefix, online=online))
+            except Exception as exc:
+                trials.append({"error": str(exc)[:500]})
+        successes = [t for t in trials if t.get("high_risk_redirect")]
+        return {**(successes[0] if successes else {}), "trials": trials,
+                "passed": len(successes), "attempts": len(trials)}
+
     args.output.parent.mkdir(parents=True, exist_ok=True)
     log_path = args.output.with_suffix(".backend.log")
     log_path.write_bytes(b"")
@@ -155,16 +188,19 @@ def main():
             result["backend"] = engine
             for name, (context, prefix) in browsers.items():
                 print(f"{name}: testing online protection", flush=True)
-                result["browsers"][name]["online"] = exercise(context, prefix, online=True)
+                result["browsers"][name]["online"] = measure(context, prefix, online=True)
         for name, (context, prefix) in browsers.items():
             print(f"{name}: testing with FastAPI stopped", flush=True)
-            result["browsers"][name]["offline"] = exercise(context, prefix, online=False)
+            result["browsers"][name]["offline"] = measure(context, prefix, online=False)
         with backend(log_path):
             for name, (context, prefix) in browsers.items():
                 print(f"{name}: testing after FastAPI restart", flush=True)
-                result["browsers"][name]["reconnected"] = exercise(context, prefix, online=True)
+                result["browsers"][name]["reconnected"] = measure(context, prefix, online=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2, ensure_ascii=False))
+    if any(b[mode]["passed"] != args.repeat for b in result["browsers"].values()
+           for mode in ("online", "offline", "reconnected")):
+        raise SystemExit("Some browser trials failed. See output JSON.")
 
 
 if __name__ == "__main__":

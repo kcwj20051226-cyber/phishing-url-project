@@ -105,7 +105,8 @@ def predict_single_url(
 
     wl_info = check_whitelist(clean_url)
     features_dict = extract_features(clean_url)
-    reasons = explain_url_features(clean_url, features_dict, wl_info)
+    active_info = {**wl_info, "whitelisted": use_whitelist and wl_info["whitelisted"]}
+    reasons = explain_url_features(clean_url, features_dict, active_info)
 
     model = load_best_model(model_path)
     base_scores: dict[str, float] = {}
@@ -172,7 +173,8 @@ def predict_single_url(
         "risk_score": round(float(final_prob * 100), 2),
         "prediction_proba": round(float(confidence), 4),
         "threshold": round(threshold, 4),
-        "whitelisted": bool(wl_info["whitelisted"]),
+        "whitelisted": whitelisted_override,
+        "whitelist_matched": bool(wl_info["whitelisted"]),
         "whitelist_info": wl_info,
         "model_breakdown": base_scores,
         "reasons": reasons,
@@ -196,7 +198,10 @@ def predict_hybrid_url_and_html(
         2. HTML Random Forest 六特徵模型風險分數 (權重 35%)
         3. HTML 高危靜態規則加權（跨網域密碼表單 +25、隱藏 iframe +12、Meta Refresh +10、跨網域表單 +8）
     """
-    url_res = predict_single_url(url, use_whitelist=use_whitelist)
+    started = time.perf_counter()
+    # A cross-domain password form cancels automatic trust before the URL score is capped.
+    allow_override = use_whitelist and not (html_extra or {}).get("CrossDomainPasswordForms", 0)
+    url_res = predict_single_url(url, use_whitelist=allow_override)
     reasons = list(url_res["reasons"])
 
     if not html_features and not html_extra:
@@ -243,7 +248,7 @@ def predict_hybrid_url_and_html(
     url_score = url_res["risk_score"]
 
     # 若命中嚴格白名單且無跨網域密碼表單等極高危異常，維持安全
-    if url_res["whitelisted"] and extra.get("CrossDomainPasswordForms", 0) == 0:
+    if url_res["whitelisted"]:
         fused_score = min(url_score, 2.0)
     else:
         if html_score is not None:
@@ -274,6 +279,8 @@ def predict_hybrid_url_and_html(
         "phishing_probability": round(fused_score / 100.0, 4),
         "reasons": reasons,
         "fusion_mode": "url_and_html",
+        "prediction_proba": round((fused_score if pred_label else 100 - fused_score) / 100, 4),
+        "latency_ms": round((time.perf_counter() - started) * 1000, 2),
     })
     return result
 

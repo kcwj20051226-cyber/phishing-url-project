@@ -209,7 +209,7 @@ async function handleNavigationCheck(tabId, url, isErrorFallback = false) {
     await recordScanResult(result);
   }
 
-  if (settings.protectionEnabled && result.verdict === "phishing" && !result.whitelisted &&
+  if (settings.protectionEnabled && result.verdict === "phishing" &&
       await isCurrentNavigation(tabId, url)) {
     await redirectToBlockedPage(tabId, result, false);
   }
@@ -254,7 +254,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       tabResults.set(tabId, result);
       updateBadge(tabId, result.verdict);
 
-      if (settings.protectionEnabled && result.verdict === "phishing" && !result.whitelisted) {
+      if (settings.protectionEnabled && result.verdict === "phishing") {
         await redirectToBlockedPage(tabId, result, false);
         sendResponse({ action: "blocked", result });
         return;
@@ -318,11 +318,11 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       let result = await analyzeWithBackendOrFallback(targetUrl, null, null, true);
 
       // 若使用者未填釣魚網址導致非高風險，改以標準模擬釣魚連結展示攔截頁
-      if ((result.verdict !== "phishing" || result.whitelisted) && targetUrl !== fallbackDemoUrl) {
+      if ((result.verdict !== "phishing") && targetUrl !== fallbackDemoUrl) {
         targetUrl = fallbackDemoUrl;
         result = await analyzeWithBackendOrFallback(targetUrl, null, null, true);
       }
-      if (result.verdict !== "phishing" || result.whitelisted) {
+      if (result.verdict !== "phishing") {
         sendResponse({ ok: false, result });
         return;
       }

@@ -82,3 +82,18 @@ python -m src.evaluate_unseen_domains --seeds 42 43 44
 .venv\Scripts\python.exe -m pip install playwright
 .venv\Scripts\python.exe tests/rehearse_extension.py --output rehearsal/result.json
 ```
+
+## URL 與 HTML 配對驗證（本機補充實驗）
+
+從 [UCI PhiUSIIL #967](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) 取得 ZIP。先安裝 requirements.txt 的相依套件，再按實際下載位置指定 ZIP 或 CSV。程式只讀取表格，不會連線至樣本網址。
+
+```powershell
+python -m src.evaluate_url_html_fusion "$env:TEMP\phi967_local.zip" --size 10000 --seeds 42 43 44
+python -m unittest discover -s tests -p test_fusion.py
+python -m pip install playwright
+python tests/rehearse_extension.py --repeat 5 --output "$env:TEMP\phishing-rehearsal\result.json"
+```
+
+- 固定抽樣後按註冊網域分組。每次用同一切分重新訓練 URL 與 HTML 兩個分支。所有方法固定閾值 0.5，只使用驗證集選取 URL 權重。驗證 F1 相同時優先採用較大的 URL 權重。實驗不會覆蓋正式模型。
+- [五組比較](outputs/url_html_fusion/comparison.csv) 中，fixed_FN 與 new_FN 代表相對於只看網址時補救及新增的漏判，fixed_FP 與 new_FP 同理。另附[驗證集權重搜尋](outputs/url_html_fusion/weight_search.csv)、[切分紀錄](outputs/url_html_fusion/splits.json)及[平均與樣本標準差](outputs/url_html_fusion/summary.csv)。若要跑完整資料，指定 `--size 0 --output outputs/fusion_full`，以免混用結果。
+- 外掛彩排需要本機 Node.js、Chrome 和 Edge，以及可用的 8765 埠。採用隔離設定檔和本機測試頁，先測啟動，再關閉及重啟後端。頁面計時不含後端啟動及外部網站網路延遲。詳見[期末報告](reports/FINAL_PROJECT_REPORT.md)的補充實驗。

@@ -1,0 +1,86 @@
+{
+  "source": 235795,
+  "eligible": 235370,
+  "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+  "sample": 10000,
+  "runs": [
+    {
+      "seed": 42,
+      "url_weight": 0.5,
+      "overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "splits": {
+        "train": {
+          "rows": 7142,
+          "groups": 5869,
+          "phishing": 3050
+        },
+        "valid": {
+          "rows": 1428,
+          "groups": 1168,
+          "phishing": 610
+        },
+        "test": {
+          "rows": 1430,
+          "groups": 1167,
+          "phishing": 611
+        }
+      }
+    },
+    {
+      "seed": 43,
+      "url_weight": 0.5,
+      "overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "splits": {
+        "train": {
+          "rows": 7142,
+          "groups": 5869,
+          "phishing": 3050
+        },
+        "valid": {
+          "rows": 1428,
+          "groups": 1169,
+          "phishing": 610
+        },
+        "test": {
+          "rows": 1430,
+          "groups": 1166,
+          "phishing": 611
+        }
+      }
+    },
+    {
+      "seed": 44,
+      "url_weight": 0.5,
+      "overlap": {
+        "train_valid": 0,
+        "train_test": 0,
+        "valid_test": 0
+      },
+      "splits": {
+        "train": {
+          "rows": 7142,
+          "groups": 5869,
+          "phishing": 3050
+        },
+        "valid": {
+          "rows": 1428,
+          "groups": 1169,
+          "phishing": 610
+        },
+        "test": {
+          "rows": 1430,
+          "groups": 1166,
+          "phishing": 611
+        }
+      }
+    }
+  ]
+}
