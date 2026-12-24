@@ -52,28 +52,42 @@ python -m src.evaluate_unseen_domains --seeds 42 43 44
 - `extension/`：Chrome / Edge Manifest V3 即時攔截瀏覽器外掛與安全攔截展示頁 (`demo_interception_lab.html`)
 - `models/`：已訓練之集成與融合模型（`.joblib` / `.pkl`）
 - `outputs/`：實驗報表（`tables/`）與 8 張高解析圖表（`figures/`）
-- `reports/`：期末專案報告書 (`FINAL_PROJECT_REPORT.md`) 與期中簡報／計畫書
+- `reports/`：期末專案報告書 (`FINAL_PROJECT_REPORT.md`)、期末簡報 (`釣魚網站偵測系統_期末簡報.pptx/.pdf`) 與期中簡報／計畫書
 - `src/`：特徵萃取、防偽白名單、模型訓練、融合推論、錯誤分析與圖表生成程式碼
 
 ---
 
-## 🚀 快速啟動指南
+## 🚀 快速啟動與外掛安裝指南
 
-第一次設定請依[期末版使用流程](使用流程.txt)建立虛擬環境並安裝指定版本。已有虛擬環境時，也請重新安裝 `requirements.txt`，讓套件版本與附帶的模型一致。
+### 步驟 1：取得專案（二選一）
+- **使用 Git**：
+  ```powershell
+  git clone https://github.com/kcwj20051226-cyber/phishing-url-project.git
+  cd phishing-url-project
+  ```
+- **直接下載**：於 GitHub 專案頁點選綠色 **`<> Code`** → **`Download ZIP`**，下載後解壓縮至本機資料夾。
+
+### 步驟 2：安裝 Chrome / Edge 瀏覽器外掛（30 秒即可離線體驗）
+1. 開啟瀏覽器並前往 `chrome://extensions/`（Edge 請前往 `edge://extensions/`）。
+2. 開啟 **「開發人員模式」** → 點選 **「載入未封裝項目」**。
+3. 選取專案內的 **`extension/`** 整個資料夾（不需選裡面的單一檔案）。
+4. 將工具列的 **Phishing Shield** 釘選即可使用；即使尚未啟動 Python 後端，外掛也會自動進入 **「🟡 離線規則模式」** 提供基礎防護。
+
+### 步驟 3：啟動完整 AI 融合模型（啟用 `🟢 ML 後端已連線`）
+- **方式 A — Windows 一鍵啟動（推薦，需 Python 3.10–3.12）**：
+  直接雙擊專案根目錄的 **`啟動系統.bat`**，首次執行會自動建立 `.venv`、安裝 `requirements.txt` 套件，並自動開啟 FastAPI（`:8765`）與 Streamlit（`:8501`）兩個視窗。
+- **方式 B — 手動於終端機啟動**：
+  第一次設定請依[期末版使用流程](使用流程.txt)建立虛擬環境並安裝 `requirements.txt` 指定版本，確保套件版本與附帶的模型一致：
 
 ```powershell
 # 1. 啟動本地 FastAPI ML 推論引擎（供瀏覽器外掛即時連線）
-.venv\Scripts\python.exe -m uvicorn api.server:app --host 127.0.0.1 --port 8765
+.\.venv\Scripts\python.exe -m uvicorn api.server:app --host 127.0.0.1 --port 8765
 
 # 2. 啟動 Streamlit 網頁展示介面（另開一個終端機視窗）
-.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
-
-# 3. 載入 Chrome / Edge 瀏覽器外掛
-#    前往 chrome://extensions/ -> 開啟開發人員模式 -> 載入未封裝項目 -> 選擇 extension/ 資料夾
-#    開啟 extension/demo_interception_lab.html 即可立即體驗即時攔截！
+.\.venv\Scripts\python.exe -m streamlit run app/streamlit_app.py
 ```
 
-在 `http://127.0.0.1:8765/health` 確認 `status` 為 `ok` 且 `engine.loaded` 為 `true`。示範時先驗證警示頁顯示 Hybrid Stacking ML，再停止 FastAPI 重做一次，確認警示頁改為離線規則引擎。重新啟動後可開啟外掛彈窗，確認狀態已恢復連線。
+啟動後點開瀏覽器右上角外掛圖示，確認顯示 **`🟢 ML 後端已連線`**，或前往 `http://127.0.0.1:8765/health` 確認 `status` 為 `ok` 且 `engine.loaded` 為 `true`；接著用瀏覽器開啟 **`extension/demo_interception_lab.html`** 即可立即體驗高風險即時攔截！示範時可先驗證警示頁顯示 Hybrid Stacking ML，再停止 FastAPI 重做一次確認自動降級為離線規則引擎，重啟後點開外掛彈窗即可確認恢復連線。
 
 在有 Chrome、Edge 和 Node.js 的 Windows 環境可執行自動彩排。先關閉正在使用 8765 的專案伺服器，讓測試自行啟停。測試使用獨立設定檔，正常網站也由本機測試頁代替。
 
