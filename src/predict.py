@@ -23,6 +23,8 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 if str(BASE_DIR) not in sys.path:
     sys.path.insert(0, str(BASE_DIR))
 
+from src.homepage import MODEL, homepage, review_scores, eligible
+from src.explanation import explain_tree
 from src.features import explain_url_features, extract_features
 from src.whitelist import check_whitelist
 
@@ -159,7 +161,25 @@ def predict_single_url(
         verdict = "safe"
         verdict_zh = "正常安全網站"
 
-    confidence = final_prob if pred_label == 1 else (1.0 - final_prob)
+    review_warning = False
+    home = homepage(clean_url)
+    if (home and verdict == "phishing" and base_scores and eligible(reasons)
+            and (model_path is None or Path(model_path).resolve() == DEFAULT_HYBRID_PATH)):
+        reviewer = load_cached_model(MODEL)
+        if reviewer is not None:
+            score = float(review_scores(reviewer, [home])[0])
+            review_warning = score < reviewer["threshold"]
+            reasons.append(f"首頁複核分數 {score:.3%}（低於 {reviewer['threshold']:.3%} 才改為警告）。")
+            if review_warning:
+                pred_label, verdict, verdict_zh = 0, "suspicious", "首頁模型意見不一致，請提高警覺"
+                reasons.insert(0, "原模型判定高風險，首頁複核未支持攔截。請勿輸入敏感資料。")
+    if not whitelisted_override and base_scores:
+        tree = model.get("base_tabular_models", {}).get("LightGBM")
+        if tree is not None:
+            reasons.extend(explain_tree(tree, pd.DataFrame([features_dict])[model["feature_names"]]))
+    if verdict == "phishing":
+        reasons.insert(0, f"網址風險分數 {final_prob:.2%}，達到攔截門檻 {threshold:.1%}。")
+    confidence = max(final_prob, 1.0-final_prob) if review_warning else (final_prob if pred_label == 1 else 1.0-final_prob)
     latency_ms = round((time.perf_counter() - t0) * 1000, 2)
 
     return {
@@ -178,6 +198,7 @@ def predict_single_url(
         "whitelist_info": wl_info,
         "model_breakdown": base_scores,
         "reasons": reasons,
+        "homepage_warning": review_warning,
         "features_dict": features_dict,
         "latency_ms": latency_ms,
     }
@@ -267,11 +288,24 @@ def predict_hybrid_url_and_html(
     else:
         pred_label, verdict, verdict_zh = 0, "safe", "正常安全網站"
 
+    if url_res.get("homepage_warning"):
+        if rule_penalty == 0 and (html_score is None or html_score < th_score):
+            pred_label, verdict, verdict_zh = 0, "suspicious", url_res["verdict_zh"]
+        else:
+            reasons.pop(0)
+            reasons.append("網頁有額外風險訊號，取消首頁降級。")
+    if reasons and reasons[0].startswith("網址風險分數"):
+        reasons.pop(0)
+    if verdict == "phishing":
+        reasons.insert(0, f"綜合風險分數 {fused_score:.2f}%，達到攔截門檻 {th_score:.1f}%。網址 {url_score:.2f}%，" +
+                       (f"網頁 {html_score:.2f}%" if html_score is not None else "未取得網頁模型分數") +
+                       f"，規則加分 {rule_penalty:g}。")
     result = dict(url_res)
     result.update({
         "prediction_label": pred_label,
         "verdict": verdict,
         "verdict_zh": verdict_zh,
+        "homepage_warning": bool(url_res.get("homepage_warning") and not rule_penalty and (html_score is None or html_score < th_score)),
         "url_score": url_score,
         "html_score": html_score,
         "html_rule_penalty": rule_penalty,

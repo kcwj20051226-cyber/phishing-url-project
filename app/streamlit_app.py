@@ -363,7 +363,7 @@ if app_mode == "🔍 URL 即時偵測":
                             st.write(f"- {r}")
 
                     with right_col:
-                        st.markdown("#### 🤖 集成基學習器投票明細")
+                        st.markdown("#### 🤖 各模型的網址風險分數")
                         bd = res.get("model_breakdown", {})
                         if bd:
                             bd_df = pd.DataFrame(

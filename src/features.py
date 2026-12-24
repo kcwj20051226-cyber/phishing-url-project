@@ -349,7 +349,7 @@ def explain_url_features(url: str, features: dict | None = None, wl_info: dict |
         reasons.append(f"🛡️ {wl['reason']}（低風險信任訊號）")
 
     if not reasons:
-        reasons.append("✅ 未偵測到明顯可疑 URL 結構或品牌偽裝特徵")
+        reasons.append("網址規則未命中。這項檢查無法確認網站安全。")
 
     return reasons
 

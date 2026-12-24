@@ -32,7 +32,7 @@
   reasonList.innerHTML = "";
   (data.reasons || []).forEach((r) => {
     const li = document.createElement("li");
-    li.textContent = r;
+    li.textContent = r.includes("未偵測到明顯可疑") ? "網址規則未命中，請參考模型風險分數。" : r;
     reasonList.appendChild(li);
   });
 
